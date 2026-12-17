@@ -52,6 +52,8 @@ class PencereUretici:
     def uret(self, rng):
         a = self.a
         g = self.g.kes(rng)
+        if rng.random() < a.faz_orani:
+            g = karisim.faz_karistir(g, rng)
         # Ortam çeşitliliği: kartın başka bir yerde (final günü) daha gürültülü olabileceğini öğret
         g = (g - g.mean(0)) * rng.uniform(0.7, a.gurultu_kazanc_ust) + g.mean(0)
         if rng.random() < 0.3:
@@ -134,7 +136,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--veri", required=True, help="veri_hazirla.py çıktı klasörü")
     ap.add_argument("--gurultu", nargs="*", default=[], help="imu_kaydet.py .npz dosyaları (oturum A); glob olabilir")
-    ap.add_argument("--gurultu-bolum", default="0:1", help="her kaydın kullanılacak kesri, ör. 0:0.8")
+    ap.add_argument("--gurultu-bolum", default="0:0.8", help="eğitimde her kaydın kullanılacak kesri")
+    ap.add_argument("--dev-gurultu-bolum", default="0.8:1",
+                    help="geliştirme kümesinin gürültüsü: eğitimde hiç görülmeyen kesir (ezberi yakalamak için)")
+    ap.add_argument("--faz-orani", type=float, default=0.8, help="gürültüye faz karıştırma uygulanma olasılığı")
     ap.add_argument("--cikti", required=True)
     ap.add_argument("--varyant", default="tam", choices=("tam", "genislemesiz"))
     ap.add_argument("--donem", type=int, default=40)
@@ -160,13 +165,19 @@ def main() -> int:
     dosyalar = sorted({f for desen in args.gurultu for f in glob.glob(desen)})
     a, b = (float(v) for v in args.gurultu_bolum.split(":"))
     gurultu = karisim.GurultuHavuzu(dosyalar, (a, b))
-    print(f"Gürültü: {len(dosyalar)} dosya, {gurultu.toplam_sn / 60:.1f} dk"
+    a, b = (float(v) for v in args.dev_gurultu_bolum.split(":"))
+    dev_gurultu = karisim.GurultuHavuzu(dosyalar, (a, b))
+    print(f"Gürültü: {len(dosyalar)} dosya, eğitim {gurultu.toplam_sn / 60:.1f} dk, "
+          f"geliştirme {dev_gurultu.toplam_sn / 60:.1f} dk (ayrık)"
           + (" (SENTETİK; kart kaydı verilmedi)" if gurultu.sentetik else ""))
     egitim = karisim.DepremHavuzu(str(Path(args.veri) / "stead_train.npz"))
     dev = karisim.DepremHavuzu(str(Path(args.veri) / "stead_dev.npz"))
     print(f"STEAD: eğitim {len(egitim)}, geliştirme {len(dev)} kayıt")
 
-    dev_girdi, dev_bilgi, dev_ham = sabit_kume(PencereUretici(dev, gurultu, args), args.dogrulama, args.tohum + 1)
+    # Geliştirme kümesi: görülmemiş gürültü, faz karıştırma yok (kartta gelecek gerçek gürültüye en yakın hâli)
+    dev_args = argparse.Namespace(**{**vars(args), "faz_orani": 0.0})
+    dev_girdi, dev_bilgi, dev_ham = sabit_kume(PencereUretici(dev, dev_gurultu, dev_args), args.dogrulama,
+                                               args.tohum + 1)
     np.save(cikti / "kalibrasyon.npy", dev_ham[:64])
 
     torch.set_num_threads(2)

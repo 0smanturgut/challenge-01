@@ -29,6 +29,20 @@ def rastgele_donus(rng) -> np.ndarray:
     return q * np.sign(np.diag(r))
 
 
+def faz_karistir(x: np.ndarray, rng) -> np.ndarray:
+    """Aynı genlik spektrumu, rastgele faz: kart gürültüsünden her seferinde yeni bir gürültü dalgası üretir.
+
+    Üç eksene aynı rastgele faz eklenir; böylece eksenler arası ilişki (çapraz spektrum) korunur. Kısa bir kaydı
+    milyonlarca kez gösterince model o dalga biçimini ezberliyor, görmediği gürültüde alarm veriyordu; bu artırma
+    modeli gürültünün dalga biçimine değil istatistiğine bakmaya zorlar.
+    """
+    ort = x.mean(axis=0)
+    X = np.fft.rfft(x - ort, axis=0)
+    faz = np.exp(1j * rng.uniform(0.0, 2 * np.pi, (X.shape[0], 1)))
+    faz[0] = 1.0
+    return np.fft.irfft(X * faz, n=len(x), axis=0) + ort
+
+
 class GurultuHavuzu:
     """imu_kaydet.py çıktılarından (npz) 100 Hz'e taşınmış gerçek kart gürültüsü.
 
