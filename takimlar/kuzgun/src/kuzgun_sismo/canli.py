@@ -105,6 +105,11 @@ class Enjeksiyon:
         if m.any():
             for k in range(3):
                 sonuc[m, k] = np.interp(t_olay[m], np.arange(len(self.olay.dalga)), self.olay.dalga[:, k])
+        # P'den önceki kısım istasyonun kendi gürültüsüdür ve depremle birlikte ölçeklenince (ör. %3.5 x 60 mg)
+        # kartta birden başlayan bir gürültü artışı gibi görünür. Kartta gerçek bir depremde P'den önce yalnız
+        # kartın gürültüsü olur: P'den 0.5 s önce sıfır, 0.1 s önce tam olacak şekilde yumuşakça açılır.
+        acilis = np.clip((t_olay - (self.olay.p - 0.5 * ayarlar.ORNEKLEME_HZ)) / (0.4 * ayarlar.ORNEKLEME_HZ), 0.0, 1.0)
+        sonuc *= (0.5 - 0.5 * np.cos(np.pi * acilis))[:, None]
         return self.pga_mg * sonuc @ self.donus
 
 
@@ -148,7 +153,9 @@ class Serit:
             if gercek is not None:
                 mesaj += f" (gerçek S'ye göre hata {s_an - gercek.s_an:+.2f} s)"
             gunluk.append((simdi, mesaj))
-        elif acik is None and simdi - s_an < 10.0 and all(abs(s_an - olay_ani(o)) > 15.0 for o in self.olaylar):
+        elif (acik is None and s.olasilik >= ayarlar.S_YALNIZ_ESIK
+              and ayarlar.S_YALNIZ_BAGLAM_SN <= simdi - s_an < 10.0
+              and all(abs(s_an - olay_ani(o)) > 15.0 for o in self.olaylar)):
             # P kaçırıldı ama S güçlü: geç de olsa alarm ver (erken uyarıda alarm vermemekten iyidir)
             self.olaylar.append({"p": None, "s": s_an, "algilama": simdi, "p_olasilik": 0.0})
             mesaj = f"[{self.ad}] S dalgası algılandı (P kaçırıldı), olasılık {s.olasilik:.2f}, gecikme {simdi - s_an:.1f} s"

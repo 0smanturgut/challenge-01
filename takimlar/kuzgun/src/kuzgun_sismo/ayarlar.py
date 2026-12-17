@@ -19,9 +19,13 @@ GURULTU, P_DALGASI, S_DALGASI = 0, 1, 2
 YUKSEK_GECIREN_SN = 1.0       # hareketli ortalama çıkarma penceresi (~0.44 Hz kesim)
 OLCEK_MG = 1.0                # asinh(x / OLCEK_MG): ~1 mg gürültü tabanı doğrusal, büyük genlik sıkıştırılır
 
-# Karar (karar.py)
+# Karar (karar.py). Eşikler geliştirme kümesinde (eğitimde görülmeyen gürültü) seçildi: training/README.md
 P_ESIK = 0.5
 S_ESIK = 0.5
+# Canlı akışta P'siz (yalnız S) alarm: daha yüksek güven ve S'den sonra en az bu kadar bağlam istenir. Pencerenin
+# sağ ucunda bağlamsız beliren P bazen S sanılıyordu; bu erken S alarmı asıl P alarmını bastırıyordu.
+S_YALNIZ_ESIK = 0.7
+S_YALNIZ_BAGLAM_SN = 2.0
 
 # Değerlendirme (metrik.py)
 TOLERANS_SN = 0.5             # P/S varış zamanı eşleşme toleransı

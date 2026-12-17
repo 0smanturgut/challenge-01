@@ -101,9 +101,15 @@ def main() -> int:
     print(f"{toplam} pencere yazıldı: {cikti} (deprem {args.deprem}, gürültü {args.yalniz_gurultu}, darbe {args.darbe})")
 
     if args.demo_olaylar:
-        # Test setinde kullanılmamış 3 test olayı; belirgin S için S-P 4-15 s
+        # Test setinde kullanılmamış 3 test olayı; belirgin S için S-P 4-15 s, temiz başlangıç için P öncesi
+        # istasyon gürültüsü tepenin %0.5'inden az (canlı demoda P'den önce kartın kendi gürültüsü olmalı)
         kalan = [int(i) for i in adaylar[args.deprem:]]
-        uygun = [i for i in kalan if 4 * HZ <= depremler.s[i] - depremler.p[i] <= 15 * HZ][:3] or kalan[:3]
+
+        def p_oncesi(i):
+            p = int(depremler.p[i])
+            return float(np.sqrt((depremler.dalga[i, max(0, p - 300):p - 20] ** 2).mean()))
+        uygun = [i for i in kalan if 4 * HZ <= depremler.s[i] - depremler.p[i] <= 15 * HZ
+                 and p_oncesi(i) < 0.005][:3] or kalan[:3]
         np.savez_compressed(args.demo_olaylar, dalga=depremler.dalga[uygun], p=depremler.p[uygun],
                             s=depremler.s[uygun], satir=depremler.satir[uygun],
                             kaynak=np.array("STEAD (Mousavi vd. 2019, CC BY 4.0), test bölümü"))
