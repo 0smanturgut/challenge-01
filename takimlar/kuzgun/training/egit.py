@@ -18,9 +18,15 @@ import csv
 import glob
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
+
+# RunPod gibi kapsayıcılarda süreç tüm makinenin çekirdeklerini görür ama CPU kotası küçüktür; her işçi
+# süreç onlarca BLAS/OpenMP iş parçacığı açarsa birbirini boğar. numpy içe aktarılmadan önce sınırla.
+for _degisken in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_degisken, "1")
 
 import numpy as np
 import torch
@@ -68,16 +74,23 @@ class PencereUretici:
 
 
 class AkisVeri(torch.utils.data.IterableDataset):
-    def __init__(self, uretici: PencereUretici, tohum: int):
+    """Sonsuz pencere akışı. Her işçi bir toplu işin tamamını üretir: örnekleri tek tek süreçler arası
+    taşımak (ve birleştirmek) pencere üretiminden pahalıdır."""
+
+    def __init__(self, uretici: PencereUretici, tohum: int, toplu: int):
         self.u = uretici
         self.tohum = tohum
+        self.toplu = toplu
 
     def __iter__(self):
         bilgi = torch.utils.data.get_worker_info()
         rng = np.random.default_rng([self.tohum, bilgi.id if bilgi else 0, int(time.time() * 1e3) % (1 << 30)])
+        x = np.empty((self.toplu, 3, 1, ayarlar.PENCERE_ORNEK), np.float32)
+        y = np.empty((self.toplu, 3, ayarlar.CIKTI_KARE), np.float32)
         while True:
-            girdi, y, *_ = self.u.uret(rng)
-            yield torch.from_numpy(girdi), torch.from_numpy(y)
+            for i in range(self.toplu):
+                x[i], y[i], *_ = self.u.uret(rng)
+            yield torch.from_numpy(x.copy()), torch.from_numpy(y.copy())
 
 
 def sabit_kume(uretici: PencereUretici, adet: int, tohum: int):
@@ -156,15 +169,19 @@ def main() -> int:
     dev_girdi, dev_bilgi, dev_ham = sabit_kume(PencereUretici(dev, gurultu, args), args.dogrulama, args.tohum + 1)
     np.save(cikti / "kalibrasyon.npy", dev_ham[:64])
 
-    yukleyici = torch.utils.data.DataLoader(AkisVeri(PencereUretici(egitim, gurultu, args), args.tohum),
-                                            batch_size=args.toplu, num_workers=args.isci,
+    torch.set_num_threads(2)
+    yukleyici = torch.utils.data.DataLoader(AkisVeri(PencereUretici(egitim, gurultu, args), args.tohum, args.toplu),
+                                            batch_size=None, num_workers=args.isci, prefetch_factor=4 if args.isci else None,
                                             pin_memory=cihaz == "cuda", persistent_workers=args.isci > 0)
     model = model_olustur(args.varyant).to(cihaz)
     agirlik = torch.tensor([float(v) for v in args.sinif_agirlik.split(",")], device=cihaz).view(1, 3, 1, 1)
     opt = torch.optim.AdamW(model.parameters(), lr=args.oran, weight_decay=1e-4)
     toplam_adim = args.donem * args.adim
     zamanlayici = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.oran, total_steps=toplam_adim, pct_start=0.1)
-    olcek = torch.amp.GradScaler("cuda", enabled=cihaz == "cuda")
+    if hasattr(torch.amp, "GradScaler"):  # PyTorch >= 2.3
+        olcek = torch.amp.GradScaler("cuda", enabled=cihaz == "cuda")
+    else:  # RunPod imajındaki PyTorch 2.1
+        olcek = torch.cuda.amp.GradScaler(enabled=cihaz == "cuda")
 
     gunluk = open(cikti / "gunluk.csv", "w", newline="")
     yaz = csv.writer(gunluk)

@@ -43,6 +43,24 @@ class Calistirici:
         istenen = saglayici
         if saglayici == "otomatik":
             saglayici = "tidl" if tidl_var_mi() and artifact_dizini and altgraf_sayisi(artifact_dizini) else "cpu"
+        self.tidl_hatasi: str | None = None
+        if istenen == "otomatik" and saglayici == "tidl":
+            # Hızlandırıcı oturumu açılamazsa (ör. C7x ile IPC kurulamazsa) ölçüm çökmesin, CPU'da sürsün;
+            # neden kaydedilir ve degerlendir.py tidl_aktif=0 yazar.
+            try:
+                self._oturum_ac(ort, "tidl", artifact_dizini, debug_level)
+            except Exception as hata:  # ORT, TIDL hatalarını genel Fail olarak verir
+                self.tidl_hatasi = f"{type(hata).__name__}: {hata}"
+                saglayici = "cpu"
+                self._oturum_ac(ort, "cpu", artifact_dizini, debug_level)
+        else:
+            self._oturum_ac(ort, saglayici, artifact_dizini, debug_level, istenen)
+        self.saglayici = saglayici
+        self.etkin_saglayicilar = self.oturum.get_providers()
+        self.giris_adi = self.oturum.get_inputs()[0].name
+        self.giris_boyutu = self.oturum.get_inputs()[0].shape
+
+    def _oturum_ac(self, ort, saglayici: str, artifact_dizini, debug_level: int, istenen: str | None = None) -> None:
         so = ort.SessionOptions()
         if saglayici == "tidl":
             if not tidl_var_mi():
@@ -59,11 +77,7 @@ class Calistirici:
             so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
             self.oturum = ort.InferenceSession(self.model_yolu, providers=[CPU], sess_options=so)
         else:
-            raise ValueError(f"bilinmeyen sağlayıcı: {istenen}")
-        self.saglayici = saglayici
-        self.etkin_saglayicilar = self.oturum.get_providers()
-        self.giris_adi = self.oturum.get_inputs()[0].name
-        self.giris_boyutu = self.oturum.get_inputs()[0].shape
+            raise ValueError(f"bilinmeyen sağlayıcı: {istenen or saglayici}")
 
     @property
     def tidl_aktif(self) -> bool:

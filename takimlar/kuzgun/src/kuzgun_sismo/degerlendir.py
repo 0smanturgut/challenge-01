@@ -94,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
           f"TIDL alt graf: {altgraf_sayisi(args.artifacts)}")
     if args.saglayici == "otomatik" and not ana.tidl_aktif:
         print("[kuzgun] UYARI: hızlandırıcı kullanılamadı, model CPU'da çalışıyor", file=sys.stderr)
+        if ana.tidl_hatasi:
+            print(f"[kuzgun] TIDL oturumu açılamadı: {ana.tidl_hatasi}", file=sys.stderr)
 
     sonuclar = modeli_calistir(ana, ornekler, girdiler)
     p, s, p_eslesme, pga, gurultu_alarm, gurultu_sayisi = faz_metrikleri(ornekler, sonuclar)
