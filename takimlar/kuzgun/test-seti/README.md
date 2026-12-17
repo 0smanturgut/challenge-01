@@ -1,9 +1,5 @@
 # test-seti/
 
-> **Geçici sürüm:** bu klasördeki 40 pencere `training/sentez.py` ile üretilmiş **sentetik** veridir
-> (`kaynak` sütunu `sentetik_*`). Yalnızca değerlendirme hattını kartta sınamak içindir. Asıl test seti
-> eğitim tamamlanınca bunun yerine konacak.
-
 Görev türü "Diğer"dir: zaman serisinde faz seçimi. Biçim, [Test Seti Biçimleri](https://docs.t3gemstone.org/tr/competitions/t3-gemstone-challenge/edge-ai/test-set-formats)
 sayfasındaki regresyon biçimine benzer.
 
@@ -11,9 +7,11 @@ sayfasındaki regresyon biçimine benzer.
 test-seti/
 ├── siniflar.txt      gurultu, p_dalgasi, s_dalgasi (modelin çıkış sırası, 0'dan başlar)
 ├── etiketler.csv
-└── ornekler/
-    ├── ornek_0001.csv
-    └── ...
+├── ornekler/
+│   ├── ornek_0001.csv
+│   └── ...
+└── surekli/
+    └── imu_b_kesintisiz.npz   oturum B'nin kesintisiz ham kaydı (66.7 dk)
 ```
 
 - **`ornekler/*.csv`:** her dosya 30 saniyelik bir penceredir. 100 Hz'de 3000 satır içerir.
@@ -27,13 +25,22 @@ test-seti/
   - `kaynak`
   - `ornekleme_hz`
 
-Planlanan asıl set (400 pencere):
+- **`surekli/imu_b_kesintisiz.npz`:** kartın ham IMU kaydı.
+  - Alanlar: `zaman_sn`, `ivme_mg` [N, 3], `odr_hz`, `meta`.
+  - `degerlendir.sh` bu kayıtta canlı demonun karar mantığını 0.5 s adımla çalıştırır ve açılan her olayı yanlış alarm sayar (`surekli_yanlis_alarm_saat`).
+  - Kayıttaki 5 kısa boşluğu içeren pencereler atlanır. Bu boşluklar kayıt aracının ara kayıtları yüzünden FIFO taşmasıyla oluştu; araç sonradan düzeltildi.
+
+Set (368 pencere, `training/test_seti_olustur.py`, tohum 2027):
 
 | Bölüm | Adet | İçerik |
 |---|---|---|
-| Deprem | 240 | Eğitimde kullanılmayan STEAD test olayları (`source_id` ayrık), ivmeye çevrilip kartın oturum B gürültüsüne eklenmiş; PGA ≥ 5 mg |
-| Gerçek gürültü | 120 | Kartın oturum B kaydı (eğitimde kullanılan oturum A'dan farklı gün) |
-| Yanıltıcı darbe | 40 | Gürültüye eklenmiş kısa, güçlü titreşimler (kapı çarpması benzeri) |
+| Deprem | 240 | Eğitimde kullanılmayan STEAD test olayları (`source_id` ayrık), ivmeye çevrilip kartın oturum B gürültüsüne eklenmiş. Tepe ivme 5-400 mg arasında log-düzgün seçilir; `pga_mg` pencerede ölçülen değerdir. P varışı pencerenin 2-10. saniyesinde |
+| Gerçek gürültü | 96 | Kartın oturum B kaydından çakışmayan 30 s pencereler |
+| Yanıltıcı darbe | 32 | Oturum B gürültüsüne eklenmiş kısa, güçlü titreşimler (kapı çarpması benzeri) |
+
+- **Oturum B'nin ayrıklığı:** oturum B (17.12.2026 23:36-00:42), eğitim ve geliştirmede kullanılan oturum A'dan (22:49-23:34) sonra ayrı bir kayıt olarak alındı. Eğitimde hiç kullanılmadı.
+- **Gürültü pencereleri:** 96 + 32 pencere, B'nin boşluksuz parçalarındaki çakışmayan pencerelerin (129) neredeyse tamamıdır.
+- **Neden 400 değil 368:** çakışan gürültü pencereleri kullanmamak için set 368'de bırakıldı.
 
 Test verisi kişisel veri ya da kişiyi tanımlayabilecek bilgi içermez: yalnızca masadaki kartın titreşimi ve
 açık lisanslı sismik kayıtlar.

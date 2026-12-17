@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ana = Calistirici(args.model, args.artifacts, saglayici=args.saglayici)
     print(f"[kuzgun] sağlayıcı: {ana.saglayici}  etkin: {ana.etkin_saglayicilar}  "
-          f"TIDL alt graf: {altgraf_sayisi(args.artifacts)}")
+          f"TIDL alt graf: {altgraf_sayisi(args.artifacts) if ana.tidl_aktif else 0}")
     if args.saglayici == "otomatik" and not ana.tidl_aktif:
         print("[kuzgun] UYARI: hızlandırıcı kullanılamadı, model CPU'da çalışıyor", file=sys.stderr)
         if ana.tidl_hatasi:

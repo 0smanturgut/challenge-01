@@ -21,6 +21,7 @@ import sentez  # noqa: E402
 
 HZ = ayarlar.ORNEKLEME_HZ
 N = ayarlar.PENCERE_ORNEK
+BOSLUK_SN = 0.1             # ardışık iki örnek arası bundan uzunsa kayıt orada bölünür
 SIGMA_SN = 0.2               # etiket Gauss genişliği: 80 ms karede ~2.5 kare (0.1 s çok seyrek kalıyor)
 
 
@@ -55,10 +56,14 @@ class GurultuHavuzu:
         for yol in dosyalar or []:
             v = np.load(yol, allow_pickle=False)
             zaman, ivme = v["zaman_sn"].astype(np.float64), v["ivme_mg"].astype(np.float64)
-            x = onislem.yeniden_ornekle(zaman, ivme)
-            a, b = int(bolum[0] * len(x)), int(bolum[1] * len(x))
-            if b - a >= N:
-                self.parcalar.append(x[a:b])
+            t0, sure = zaman[0], zaman[-1] - zaman[0]
+            secili = (zaman >= t0 + bolum[0] * sure) & (zaman <= t0 + bolum[1] * sure)
+            zaman, ivme = zaman[secili], ivme[secili]
+            # Kayıttaki boşluklarda (FIFO taşması) böl: boşluğu aradeğerlemeyle dolduran pencere kullanılmaz
+            kesim = np.where(np.diff(zaman) > BOSLUK_SN)[0] + 1
+            for bas, son in zip(np.r_[0, kesim], np.r_[kesim, len(zaman)]):
+                if son - bas > 1 and (zaman[son - 1] - zaman[bas]) * HZ >= N:
+                    self.parcalar.append(onislem.yeniden_ornekle(zaman[bas:son], ivme[bas:son]))
         self.toplam_sn = sum(len(p) for p in self.parcalar) / HZ
         self.sentetik = not self.parcalar
 
@@ -66,7 +71,10 @@ class GurultuHavuzu:
         if self.sentetik:
             x, _ = sentez.sentetik_pencere(rng, deprem=False)
             return x
-        p = self.parcalar[int(rng.integers(len(self.parcalar)))]
+        if not hasattr(self, "_agirlik"):
+            uzunluk = np.array([len(p) - N + 1 for p in self.parcalar], dtype=np.float64)
+            self._agirlik = uzunluk / uzunluk.sum()
+        p = self.parcalar[int(rng.choice(len(self.parcalar), p=self._agirlik))]   # uzun parça daha sık
         bas = int(rng.integers(0, len(p) - N + 1))
         return p[bas:bas + N].copy()
 

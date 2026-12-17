@@ -16,6 +16,8 @@ Eğitim verisi bu klasöre konmaz.
 | `karisim.py` | Kart gürültüsü + ölçeklenmiş deprem karışımı, yumuşak etiketler (eğitim ve test ortak) | RunPod |
 | `egit.py` | Eğitim, geliştirme kümesinde F1 ile model seçimi, eşik taraması, TIDL kalibrasyon girdileri | RunPod (GPU) |
 | `test_seti_olustur.py` | Teslimdeki `test-seti/` ve canlı demonun olay dosyası | RunPod |
+| `tidl_dogruluk.py` | Aynı pencerelerde CPU (float) ve TIDL öykünmesi (8/16 bit) P/S F1 karşılaştırması | RunPod |
+| `surekli_alarm.py` | Kesintisiz kart kaydında canlı demo mantığıyla saatlik yanlış alarm | her yerde (ONNX Runtime) |
 
 ## Veri ve etiketler
 
@@ -27,8 +29,18 @@ Eğitim verisi bu klasöre konmaz.
 - **Ön işleme:** Hız kaydı ivmeye türevlenir ve 1-20 Hz bandına süzülür.
 - **Ölçek ve yön:** Her pencerede tepe ivme log-düzgün dağılımla 2-400 mg arasında rastgele seçilir. Kayıt rastgele bir 3B dönüşle kartın eksenlerine yansıtılır.
 - **Olay bazında ayrım:** SeisBench test kümesindeki olayların (`source_id`) hiçbir kaydı eğitime girmez. Olay başına en fazla 3 istasyon kaydı alınır.
-- **Gürültü:** kartın kendi ICM-20948 kaydı kullanılır. Eğitim oturum A'dan, test oturum B'den alınır; tek oturum varsa eğitim kaydın ilk %80'inden, test son %20'sinden alınır.
+- **Gürültü:** kartın kendi ICM-20948 kaydı kullanılır. Üç ayrık parça vardır:
+  - eğitim: oturum A'nın ilk %80'i (`--gurultu-bolum 0:0.8`);
+  - geliştirme (model ve eşik seçimi): oturum A'nın son %20'si (`--dev-gurultu-bolum 0.8:1`), eğitimde hiç görülmez;
+  - test: ayrı kaydedilen oturum B.
+  - Eğitimde gürültünün %80'ine **faz karıştırma** uygulanır (`karisim.faz_karistir`): genlik spektrumu ve eksenler arası ilişki aynı kalır, dalga biçimi her seferinde yenidir.
   - Kazanç 0.7-2.5× arasında rastgele değiştirilir ve beyaz gürültü eklenir, böylece model daha gürültülü ortamlara da (ör. final günü) hazırlanır.
+- **Ezber dersi:** ilk eğitimde gürültü olarak 20 dakikalık tek bir kayıt kullanıldı ve geliştirme kümesi de aynı kayıttan üretildi. Model bu kaydı ezberledi:
+  - geliştirme kümesinde saatte 0 yanlış alarm gösterdi;
+  - görmediği gürültüde pencerelerin %40'ında alarm verdi;
+  - kesintisiz kayıtta (`surekli_alarm.py`) saatte ~56 yanlış alarm verdi.
+
+  Faz karıştırma ve ayrık geliştirme gürültüsü bu yüzden eklendi.
 - **Yanıltıcı örnekler:** pencerelerin %20'sine kısa, güçlü, 8-24 Hz'lik darbe eklenir (kapı çarpması benzeri).
 - **P konumu:** pencerenin 0.5 s'sinden 29.7 s'sine kadar düzgün dağılır. Canlı akışta P önce pencerenin sağ ucunda görünür; model az bağlamla da P seçmeyi öğrenir.
 - **Etiket:** P ve S anlarında σ = 0.2 s Gauss eğrisi, gürültü = 1 - P - S. Kayıp: sınıf ağırlıklı (1, 3, 3) yumuşak çapraz entropi.
@@ -65,7 +77,7 @@ python3 training/veri_hazirla.py --stead /workspace/seisbench/datasets/stead --c
 
 # Oturum A kaydı Mac'ten poda: scp ~/Documents/t3/kayitlar/imu_A_*.npz root@<pod>:/workspace/kayitlar/
 python3 training/egit.py --veri /workspace/veri --gurultu '/workspace/kayitlar/imu_A_*.npz' \
-    --cikti /workspace/egitim/tam            # tek oturum varsa: --gurultu-bolum 0:0.8
+    --cikti /workspace/egitim/tam            # eğitim A'nın ilk %80'i, geliştirme son %20'si (varsayılan)
 
 python3 training/onnx_aktar.py --agirlik /workspace/egitim/tam/en_iyi.pt --cikti model/sismonet.onnx
 source /workspace/tidl_ortam.sh

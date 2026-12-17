@@ -16,10 +16,14 @@ from . import ayarlar, onislem
 from .calistirici import Calistirici
 from .canli import Serit
 
+BOSLUK_SN = 0.1
+
 
 def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s_esik: float) -> dict:
     v = np.load(yol, allow_pickle=False)
     t, x = v["zaman_sn"].astype(np.float64), v["ivme_mg"].astype(np.float64)
+    # Kayıt boşlukları (FIFO taşması): boşluğu içeren pencereler atlanır
+    bosluklar = t[1:][np.diff(t) > BOSLUK_SN]
     serit = Serit("1", "kayıt")
     gunluk: list = []
     p_maks = []
@@ -28,6 +32,9 @@ def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s
     bas = time.perf_counter()
     while simdi <= t[-1]:
         pencere_bas = simdi - ayarlar.PENCERE_SN + 1 / ayarlar.ORNEKLEME_HZ
+        if np.any((bosluklar > pencere_bas - 2) & (bosluklar <= simdi)):
+            simdi += adim
+            continue
         while t[bas_i] < pencere_bas - 2:
             bas_i += 1
         son_i = int(np.searchsorted(t, simdi, side="right"))
@@ -38,7 +45,7 @@ def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s
         p_maks.append(float(o[ayarlar.P_DALGASI].max()))
         serit.guncelle(o, pencere_bas, simdi, p_esik, s_esik, gunluk, None)
         simdi += adim
-    sure_sa = (t[-1] - t[0] - ayarlar.PENCERE_SN) / 3600
+    sure_sa = len(p_maks) * adim / 3600      # yalnız taranan (boşluksuz) süre
     p_maks = np.asarray(p_maks)
     return {
         "kayit": Path(yol).name,

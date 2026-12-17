@@ -4,7 +4,7 @@
     sudo python3 src/araclar/imu_kaydet.py --sure 3600 --oturum A --cikti ~/kuzgun_kayit
 
 Çıktı: <cikti>/imu_<oturum>_<tarih>.npz  (zaman_sn, ivme_mg [N,3], odr_hz, meta) ve her 10 dakikada
-bir ara kayıt. Kayıt kişisel veri içermez: yalnızca masadaki kartın titreşimi.
+bir ara kayıt (ayrı iş parçacığında, sıkıştırmasız; FIFO okuması durmaz). Kayıt kişisel veri içermez: yalnızca masadaki kartın titreşimi.
 Uzaktan erişim kartlarında dosyalar kalıcı değildir; kayıt bitince bilgisayarınıza kopyalayın.
 """
 
@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -25,10 +26,11 @@ from kuzgun_sismo import ayarlar  # noqa: E402
 from kuzgun_sismo.imu.icm20948 import AkisOkuyucu, ICM20948  # noqa: E402
 
 
-def kaydet(yol: Path, zaman: list, ivme: list, odr: float, meta: dict) -> None:
+def kaydet(yol: Path, zaman: np.ndarray, ivme: np.ndarray, odr: float, meta: dict, sikistir: bool = True) -> None:
     gecici = yol.with_name(yol.stem + ".tmp.npz")   # np.savez .npz uzantısını korur
-    np.savez_compressed(gecici, zaman_sn=np.concatenate(zaman), ivme_mg=np.concatenate(ivme).astype(np.float32),
-                        odr_hz=np.float64(odr), meta=json.dumps(meta, ensure_ascii=False))
+    yaz = np.savez_compressed if sikistir else np.savez
+    yaz(gecici, zaman_sn=zaman, ivme_mg=ivme.astype(np.float32), odr_hz=np.float64(odr),
+        meta=json.dumps(meta, ensure_ascii=False))
     gecici.replace(yol)
 
 
@@ -51,6 +53,7 @@ def main() -> int:
     imu = ICM20948(args.aygit)
     imu.yapilandir(fifo=True)
     zaman, ivme = [], []
+    yazici: threading.Thread | None = None
     son_kayit = time.monotonic()
     bas = time.monotonic()
     odr = imu.odr_hz
@@ -60,9 +63,14 @@ def main() -> int:
             zaman.append(t - bas)
             ivme.append(blok)
             simdi = time.monotonic()
-            if simdi - son_kayit >= 600:
-                meta["ornek"] = int(sum(len(b) for b in ivme))
-                kaydet(yol, zaman, ivme, odr, meta)
+            if simdi - son_kayit >= 600 and (yazici is None or not yazici.is_alive()):
+                # İlk sürümde büyüyen kayıt bu döngüde sıkıştırılarak yazılıyordu; her ara kayıtta okuma 1-3.5 s
+                # durdu ve IMU FIFO'su taştı. Şimdi diziler birleştirilir ve yazma ayrı iş parçacığında yapılır.
+                z, a = np.concatenate(zaman), np.concatenate(ivme)
+                zaman, ivme = [z], [a]
+                meta["ornek"] = int(len(a))
+                yazici = threading.Thread(target=kaydet, args=(yol, z, a, odr, dict(meta), False), daemon=True)
+                yazici.start()
                 son_kayit = simdi
                 print(f"  ara kayıt: {meta['ornek']} örnek, ODR {odr:.3f} Hz, taşma {imu.tasma_sayisi}")
             if simdi - bas >= args.sure:
@@ -71,12 +79,14 @@ def main() -> int:
         print("Durduruldu.")
     finally:
         imu.kapat()
+        if yazici is not None:
+            yazici.join()
     if not ivme:
         print("HATA: hiç örnek alınamadı", file=sys.stderr)
         return 1
     meta.update(ornek=int(sum(len(b) for b in ivme)), sure_sn=round(time.monotonic() - bas, 1),
                 tasma=imu.tasma_sayisi)
-    kaydet(yol, zaman, ivme, odr, meta)
+    kaydet(yol, np.concatenate(zaman), np.concatenate(ivme), odr, meta)
     print(f"Bitti: {meta['ornek']} örnek, ODR {odr:.3f} Hz, taşma {imu.tasma_sayisi} -> {yol}")
     return 0
 
