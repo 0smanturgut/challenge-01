@@ -20,6 +20,7 @@ import numpy as np
 
 from . import ayarlar, karar, metrik, onislem, sta_lta
 from .calistirici import Calistirici, altgraf_sayisi
+from .surekli import kayit_tara
 from .veri import test_setini_oku
 
 ISINMA = 5
@@ -129,6 +130,18 @@ def main(argv: list[str] | None = None) -> int:
     }
     if c7x_ms:
         ek["c7x_islem_ort_ms"] = float(np.mean(c7x_ms))
+
+    # Kesintisiz kart kaydı (test-seti/surekli/*.npz): canlı demonun mantığıyla saatlik yanlış alarm
+    surekli = sorted((Path(args.test_seti) / "surekli").glob("*.npz"))
+    if surekli:
+        taramalar = [kayit_tara(str(yol), ana, 0.5, ayarlar.P_ESIK, ayarlar.S_ESIK) for yol in surekli]
+        dakika = sum(r["taranan_dk"] for r in taramalar)
+        olay = sum(r["olay"] for r in taramalar)
+        ek["surekli_kayit_dk"] = dakika
+        ek["surekli_yanlis_alarm_sayisi"] = olay
+        ek["surekli_yanlis_alarm_saat"] = olay / (dakika / 60) if dakika else 0.0
+        print(f"[kuzgun] kesintisiz kayıt: {dakika:.1f} dk, {olay} yanlış alarm "
+              f"(saatte {ek['surekli_yanlis_alarm_saat']:.2f})", file=sys.stderr)
 
     if args.cpu_karsilastirma and ana.tidl_aktif:
         cpu = Calistirici(args.model, saglayici="cpu")
