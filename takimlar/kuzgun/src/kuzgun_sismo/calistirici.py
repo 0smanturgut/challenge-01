@@ -7,6 +7,9 @@ saglayici="otomatik" CPU'ya düşer.
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -34,6 +37,39 @@ def altgraf_sayisi(artifact_dizini: str | Path) -> int:
     return len(list(dizin.glob("*_tidl_net.bin"))) if dizin.is_dir() else 0
 
 
+_DENEME_KODU = """
+import sys
+import numpy as np
+import onnxruntime as ort
+so = ort.SessionOptions()
+so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+s = ort.InferenceSession(sys.argv[1], providers=["TIDLExecutionProvider", "CPUExecutionProvider"],
+                         provider_options=[{"artifacts_folder": sys.argv[2], "debug_level": 0}, {}], sess_options=so)
+g = s.get_inputs()[0]
+s.run(None, {g.name: np.zeros([d if isinstance(d, int) else 1 for d in g.shape], np.float32)})
+print("KUZGUN_TIDL_TAMAM")
+"""
+
+
+def tidl_deneme_sureci(model_yolu: str | Path, artifact_dizini: str | Path, zaman_asimi: float = 180.0) -> str | None:
+    """TIDL oturumunu ayrı bir süreçte açıp bir kez çalıştırır. Sorun yoksa None, varsa nedenini döndürür.
+
+    TIDL/ORT arızaları Python istisnası yerine süreci çökertebilir (segfault); ana süreç yerine çocuk süreç
+    çökerse ölçüm CPU ile sürer. Kapatmak için KUZGUN_TIDL_DENEME=0.
+    """
+    if os.environ.get("KUZGUN_TIDL_DENEME", "1") == "0":
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-c", _DENEME_KODU, str(model_yolu), str(artifact_dizini)],
+                           capture_output=True, text=True, timeout=zaman_asimi)
+    except subprocess.TimeoutExpired:
+        return f"TIDL deneme süreci {zaman_asimi:.0f} sn içinde bitmedi"
+    if r.returncode != 0 or "KUZGUN_TIDL_TAMAM" not in r.stdout:
+        son = (r.stderr.strip().splitlines() or [""])[-1][:200]
+        return f"TIDL deneme süreci başarısız (çıkış kodu {r.returncode}) {son}".strip()
+    return None
+
+
 class Calistirici:
     def __init__(self, model_yolu: str | Path, artifact_dizini: str | Path | None = None,
                  saglayici: str = "otomatik", debug_level: int = 0):
@@ -47,10 +83,13 @@ class Calistirici:
         if istenen == "otomatik" and saglayici == "tidl":
             # Hızlandırıcı oturumu açılamazsa (ör. C7x ile IPC kurulamazsa) ölçüm çökmesin, CPU'da sürsün;
             # neden kaydedilir ve degerlendir.py tidl_aktif=0 yazar.
-            try:
-                self._oturum_ac(ort, "tidl", artifact_dizini, debug_level)
-            except Exception as hata:  # ORT, TIDL hatalarını genel Fail olarak verir
-                self.tidl_hatasi = f"{type(hata).__name__}: {hata}"
+            self.tidl_hatasi = tidl_deneme_sureci(self.model_yolu, artifact_dizini)
+            if self.tidl_hatasi is None:
+                try:
+                    self._oturum_ac(ort, "tidl", artifact_dizini, debug_level)
+                except Exception as hata:  # ORT, TIDL hatalarını genel Fail olarak verir
+                    self.tidl_hatasi = f"{type(hata).__name__}: {hata}"
+            if self.tidl_hatasi is not None:
                 saglayici = "cpu"
                 self._oturum_ac(ort, "cpu", artifact_dizini, debug_level)
         else:
