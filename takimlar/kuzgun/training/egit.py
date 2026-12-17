@@ -6,7 +6,7 @@ kart gürültüsü + rastgele ölçek/yön/konumda STEAD depremi + yanıltıcı 
         --cikti /workspace/egitim/tam
 
 Çıktılar (<cikti>/): en_iyi.pt (state_dict + ayarlar), gunluk.csv, esik_taramasi.csv, kalibrasyon.npy
-(TIDL derlemesi için 64 geliştirme penceresi, mg).
+(TIDL derlemesi için tepe genliğe göre katmanlı seçilmiş 64 geliştirme penceresi, mg).
 
 Doğrulama, kartta kullanılan aynı karar ve metrik koduyla (src/kuzgun_sismo/karar.py, metrik.py) yapılır.
 """
@@ -178,7 +178,7 @@ def main() -> int:
     dev_args = argparse.Namespace(**{**vars(args), "faz_orani": 0.0})
     dev_girdi, dev_bilgi, dev_ham = sabit_kume(PencereUretici(dev, dev_gurultu, dev_args), args.dogrulama,
                                                args.tohum + 1)
-    np.save(cikti / "kalibrasyon.npy", dev_ham[:64])
+    np.save(cikti / "kalibrasyon.npy", dev_ham[karisim.genlige_gore_sec(dev_ham, 64)])
 
     torch.set_num_threads(2)
     yukleyici = torch.utils.data.DataLoader(AkisVeri(PencereUretici(egitim, gurultu, args), args.tohum, args.toplu),

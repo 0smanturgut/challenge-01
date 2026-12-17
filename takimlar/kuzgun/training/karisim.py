@@ -44,6 +44,18 @@ def faz_karistir(x: np.ndarray, rng) -> np.ndarray:
     return np.fft.irfft(X * faz, n=len(x), axis=0) + ort
 
 
+def genlige_gore_sec(pencereler: np.ndarray, adet: int) -> np.ndarray:
+    """Tepe genliğe göre sıralayıp eşit aralıklı `adet` pencere seçer; en küçük ve en büyük genlik dahil.
+
+    TIDL, aktivasyon aralığını kalibrasyon karelerindeki min/max değerlerden toplar (accuracy_level 1). Yalnız
+    küçük genlikli pencerelerle kalibre edilen ağ büyük depremlerde aktivasyonları kırpıyordu (16 bitte bile
+    logit farkı 3-4). Döner: seçilen indeksler.
+    """
+    tepe = np.abs(pencereler - np.median(pencereler, axis=1, keepdims=True)).reshape(len(pencereler), -1).max(axis=1)
+    sira = np.argsort(tepe)
+    return sira[np.unique(np.round(np.linspace(0, len(sira) - 1, min(adet, len(sira)))).astype(int))]
+
+
 class GurultuHavuzu:
     """imu_kaydet.py çıktılarından (npz) 100 Hz'e taşınmış gerçek kart gürültüsü.
 

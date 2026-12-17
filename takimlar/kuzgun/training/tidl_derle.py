@@ -36,7 +36,12 @@ def kalibrasyon_girdileri(yol: str | None, adet: int) -> np.ndarray:
         if veri.ndim == 3:            # (N, 3000, 3) mg -> ön işleme
             from kuzgun_sismo import onislem
             veri = np.stack([onislem.model_girdisi(x) for x in veri])
-        return veri.reshape(-1, 1, 3, 1, 3000)[:adet]
+        veri = veri.reshape(-1, 1, 3, 1, 3000)
+        if len(veri) > adet:          # küçükten büyüğe tüm genlik aralığı (karisim.genlige_gore_sec)
+            tepe = np.abs(veri).reshape(len(veri), -1).max(axis=1)
+            sira = np.argsort(tepe)
+            veri = veri[sira[np.unique(np.round(np.linspace(0, len(sira) - 1, adet)).astype(int))]]
+        return veri
     # Kalibrasyon dosyası yoksa sentetik pencereler (yalnızca derleme denemesi için)
     sys.path.insert(0, str(KOK / "training"))
     from sentez import sentetik_pencere
@@ -145,7 +150,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True)
     ap.add_argument("--artifacts", required=True)
-    ap.add_argument("--kalibrasyon", help="(N,1,3,1,3000) model girdisi ya da (N,3000,3) mg ivme .npy")
+    ap.add_argument("--kalibrasyon", help="(N,1,3,1,3000) model girdisi ya da (N,3000,3) mg ivme .npy; N > --kare "
+                    "ise tepe genliğe göre katmanlı seçilir (en büyük genlik dahil)")
     ap.add_argument("--kare", type=int, default=50, help="calibration_frames")
     ap.add_argument("--iterasyon", type=int, default=5, help="calibration_iterations")
     ap.add_argument("--bit", type=int, default=8, choices=(8, 16))
