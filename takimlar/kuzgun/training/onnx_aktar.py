@@ -63,7 +63,7 @@ def main() -> int:
     torch.manual_seed(0)
     model = model_olustur(args.varyant)
     if args.agirlik:
-        durum = torch.load(args.agirlik, map_location="cpu")
+        durum = torch.load(args.agirlik, map_location="cpu", weights_only=False)
         model.load_state_dict(durum.get("model", durum))
     elif args.rastgele:
         # BatchNorm istatistiklerini gerçekçi kılmak için birkaç ileri geçiş (eğitim kipinde)

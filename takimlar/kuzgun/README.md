@@ -59,8 +59,8 @@ cd takimlar/kuzgun
 python3 src/araclar/imu_dene.py
 python3 src/araclar/tidl_dene.py
 
-# Uygulamayı çalıştırma (canlı demo; 2. gün eklenecek)
-PYTHONPATH=src python3 -m kuzgun_sismo.canli
+# Uygulamayı çalıştırma (canlı demo: canlı IMU şeridi + yapay deprem eklenmiş kopya şeridi, 95 s)
+PYTHONPATH=src python3 -m kuzgun_sismo.canli --enjeksiyon 40,75 --pga 60,150
 
 # test-seti/ ile değerlendirme (repo kök dizininden; degerlendir.sh'ı çalıştırır)
 cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
@@ -92,7 +92,7 @@ cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
     - Yerel deprem kayıtlarının hız verisi türevle ivmeye çevrilir.
     - Kayıtlar 1-20 Hz bandına süzülür, log-düzgün dağılımla 2-400 mg tepe ivmeye ölçeklenir ve rastgele 3B dönüşle kartın eksenlerine yansıtılır.
   - Gürültü: kartın kendi ICM-20948 kaydı (oturum A), yerine kişisel veri içermez.
-  - Etiket: P ve S varışlarında σ = 0.1 s Gauss eğrileri.
+  - Etiket: P ve S varışlarında σ = 0.2 s Gauss eğrileri.
   - Ayrım: olaylar `source_id`'ye göre ayrılır; aynı deprem eğitim ve testte bulunmaz.
 - **Test verisi:**
   - Geçici sürüm: 40 sentetik pencere.

@@ -12,6 +12,26 @@ Eğitim verisi bu klasöre konmaz.
 | `runpod_kurulum.sh` | edgeai-tidl-tools `11_00_06_00` kurulumu | RunPod |
 | `tidl_derle.py` | TIDL derlemesi, x86 öykünmesiyle doğrulama | RunPod (`tidl_ortam.sh` sonrası) |
 | `stead_indir.sh` | STEAD (SeisBench biçimi, ~92 GB) indirme | RunPod |
+| `veri_hazirla.py` | STEAD -> birim tepeli 1-20 Hz ivme dalgaları, olay bazında ayrık train/dev/test | RunPod (h5py, pandas) |
+| `karisim.py` | Kart gürültüsü + ölçeklenmiş deprem karışımı, yumuşak etiketler (eğitim ve test ortak) | RunPod |
+| `egit.py` | Eğitim, geliştirme kümesinde F1 ile model seçimi, eşik taraması, TIDL kalibrasyon girdileri | RunPod (GPU) |
+| `test_seti_olustur.py` | Teslimdeki `test-seti/` ve canlı demonun olay dosyası | RunPod |
+
+## Veri ve etiketler
+
+- **Deprem:** STEAD `earthquake_local` kayıtları kullanılır. Seçim ölçütleri:
+  - P ve S etiketi var;
+  - S-P farkı 0.3-25 s;
+  - merkez üssü uzaklığı 150 km'nin altında;
+  - ortalama SNR en az 10 dB.
+- **Ön işleme:** Hız kaydı ivmeye türevlenir ve 1-20 Hz bandına süzülür.
+- **Ölçek ve yön:** Her pencerede tepe ivme log-düzgün dağılımla 2-400 mg arasında rastgele seçilir. Kayıt rastgele bir 3B dönüşle kartın eksenlerine yansıtılır.
+- **Olay bazında ayrım:** SeisBench test kümesindeki olayların (`source_id`) hiçbir kaydı eğitime girmez. Olay başına en fazla 3 istasyon kaydı alınır.
+- **Gürültü:** kartın kendi ICM-20948 kaydı kullanılır. Eğitim oturum A'dan, test oturum B'den alınır; tek oturum varsa eğitim kaydın ilk %80'inden, test son %20'sinden alınır.
+  - Kazanç 0.7-2.5× arasında rastgele değiştirilir ve beyaz gürültü eklenir, böylece model daha gürültülü ortamlara da (ör. final günü) hazırlanır.
+- **Yanıltıcı örnekler:** pencerelerin %20'sine kısa, güçlü, 8-24 Hz'lik darbe eklenir (kapı çarpması benzeri).
+- **P konumu:** pencerenin 0.5 s'sinden 29.7 s'sine kadar düzgün dağılır. Canlı akışta P önce pencerenin sağ ucunda görünür; model az bağlamla da P seçmeyi öğrenir.
+- **Etiket:** P ve S anlarında σ = 0.2 s Gauss eğrisi, gürültü = 1 - P - S. Kayıp: sınıf ağırlıklı (1, 3, 3) yumuşak çapraz entropi.
 
 ## RunPod akışı
 
@@ -35,6 +55,30 @@ source /workspace/tidl_ortam.sh
 python3 training/tidl_derle.py --model model/sismonet.onnx --artifacts model/artifacts --temizle
 deactivate
 ```
+
+## Eğitim akışı (STEAD indikten ve kart gürültüsü kaydedildikten sonra)
+
+```bash
+cd /workspace/challenge-01/takimlar/kuzgun
+pip install h5py pandas onnx==1.16.2 onnxruntime==1.19.2
+python3 training/veri_hazirla.py --stead /workspace/seisbench/datasets/stead --cikti /workspace/veri
+
+# Oturum A kaydı Mac'ten poda: scp ~/Documents/t3/kayitlar/imu_A_*.npz root@<pod>:/workspace/kayitlar/
+python3 training/egit.py --veri /workspace/veri --gurultu '/workspace/kayitlar/imu_A_*.npz' \
+    --cikti /workspace/egitim/tam            # tek oturum varsa: --gurultu-bolum 0:0.8
+
+python3 training/onnx_aktar.py --agirlik /workspace/egitim/tam/en_iyi.pt --cikti model/sismonet.onnx
+source /workspace/tidl_ortam.sh
+python3 training/tidl_derle.py --model model/sismonet.onnx --artifacts model/artifacts \
+    --kalibrasyon /workspace/egitim/tam/kalibrasyon.npy --temizle
+deactivate
+
+# Teslimdeki test seti ve demo olayları (oturum B; yoksa --gurultu-bolum 0.8:1 ile A'nın son %20'si)
+python3 training/test_seti_olustur.py --stead-test /workspace/veri/stead_test.npz \
+    --gurultu '/workspace/kayitlar/imu_B_*.npz' --cikti test-seti --demo-olaylar src/kuzgun_sismo/demo_olaylar.npz
+```
+
+`egit.py` en iyi eşiği yazdırır. Bu değer `src/kuzgun_sismo/ayarlar.py` içindeki `P_ESIK`'e yazılır.
 
 Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 

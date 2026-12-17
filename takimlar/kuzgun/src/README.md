@@ -13,6 +13,7 @@ referans ortamda hazırdır. Kurulumdan sonra internet gerekmez.
 | `kuzgun_sismo/sta_lta.py` | Karşılaştırma için klasik STA/LTA tetikleyici |
 | `kuzgun_sismo/veri.py` | `test-seti/` okuyucusu |
 | `kuzgun_sismo/degerlendir.py` | `degerlendir.sh`'ın çağırdığı değerlendirme; `sonuc.json` yazar |
+| `kuzgun_sismo/canli.py` | Canlı demo: canlı IMU şeridi + yapay deprem eklenmiş, etiketli kopya şeridi; olay günlüğü |
 | `kuzgun_sismo/imu/` | ICM-20948 için bağımlılıksız SPI sürücüsü (FIFO okuma) |
 | `araclar/imu_dene.py` | Kartta IMU erişimi, FIFO hızı ve gürültü tabanı denemesi |
 | `araclar/imu_kaydet.py` | Eğitim/test için uzun gürültü kaydı (`.npz`) |
