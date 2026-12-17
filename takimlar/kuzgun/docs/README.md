@@ -1,3 +1,6 @@
 # docs/
 
-Düzenek fotoğraflarını (ör. `duzenek.jpg`), bağlantı şemalarını ve README'de kullandığınız diğer görselleri bu klasöre koyun. Repoda kişisel veri ya da kişiyi tanımlayabilecek bilgi bulunmamalıdır (şartname md. 8); görüntülerdeki yüz, plaka gibi bilgileri anonimleştirin.
+- `tidl_runtimes.svg`: TIDL derleyicisinin ürettiği çizge. Ağın 39 düğümünün tamamı tek alt grafta, yani C7x/MMA'da çalışır; CPU'ya düşen düğüm yoktur.
+
+Uzaktan erişim kartı kullanıldığı için düzenek fotoğrafı yoktur. Repoda kişisel veri ya da kişiyi
+tanımlayabilecek bilgi bulunmaz (şartname md. 8).

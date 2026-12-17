@@ -3,9 +3,10 @@
 T3 Gemstone O1'in kart üstü ICM-20948 ivmeölçerinden gelen titreşimde depremin P ve S dalgalarının varış
 anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz SismoNet-Lite modeliyle gerçek zamanlı bulur.
 
-> **Durum (17.12.2026):** iskelet, ölçüm boru hattı ve TIDL derleme betikleri hazır. `model/sismonet.onnx`
-> şu an **eğitilmemiş** deneme ağırlıkları içerir ve `test-seti/` geçici, sentetik bir settir. İkisi de
-> eğitim tamamlanınca değiştirilecek; bu README o zaman sonuçlarla güncellenecek.
+> **Durum (18.12.2026):** model eğitildi ve asıl test setiyle CPU'da değerlendirildi (P F1 0.838, kesintisiz
+> 63.5 dakikalık gerçek kart gürültüsünde 0 yanlış alarm). TIDL derlemesinde ağın tamamı tek alt grafta, yani C7x'te.
+> Uzaktan erişim kartında Edge AI paketi kurulu olmadığı için C7x üzerinde çalıştırma henüz doğrulanamadı
+> (ayrıntı: [Sonuçlar](#sonuçlar)).
 
 ## Problem ve kullanım senaryosu
 
@@ -35,8 +36,7 @@ bu yanlış alarmları azaltır. Sonuçlar STA/LTA ile aynı test setinde karş�
 - **IMU sürücüsü:** saf Python'dur ve ek paket gerektirmez: `src/kuzgun_sismo/imu/`. Linux spidev'e
   doğrudan ioctl ile erişir.
 
-Uzaktan erişim kartında düzenek fotoğrafı çekilemediği için `docs/` klasörüne kartın terminal çıktıları ve
-TIDL alt graf şeması konacaktır.
+Uzaktan erişim kartında düzenek fotoğrafı çekilemedi. TIDL alt graf şeması `docs/tidl_runtimes.svg` dosyasında.
 
 ## Kurulum ve çalıştırma
 
@@ -91,19 +91,21 @@ cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
   - Deprem dalgaları: STEAD (Mousavi vd. 2019, CC BY 4.0), SeisBench biçimi.
     - Yerel deprem kayıtlarının hız verisi türevle ivmeye çevrilir.
     - Kayıtlar 1-20 Hz bandına süzülür, log-düzgün dağılımla 2-400 mg tepe ivmeye ölçeklenir ve rastgele 3B dönüşle kartın eksenlerine yansıtılır.
-  - Gürültü: kartın kendi ICM-20948 kaydı (oturum A), yerine kişisel veri içermez.
+  - Gürültü: kartın kendi ICM-20948 kaydı (oturum A, 45 dk), kişisel veri içermez.
+    - Eğitim A'nın ilk %80'ini, geliştirme (model ve eşik seçimi) eğitimde hiç görülmeyen son %20'sini kullanır.
+    - Gürültünün %80'ine faz karıştırma uygulanır: spektrum aynı kalır, dalga biçimi her seferinde yenidir.
+      İlk eğitimde bu yoktu ve model 20 dakikalık kaydı ezberledi (ayrıntı: `training/README.md`).
   - Etiket: P ve S varışlarında σ = 0.2 s Gauss eğrileri.
   - Ayrım: olaylar `source_id`'ye göre ayrılır; aynı deprem eğitim ve testte bulunmaz.
-- **Test verisi:**
-  - Geçici sürüm: 40 sentetik pencere.
-  - Hedef sürüm: 400 pencere, `ornekler/` ve `etiketler.csv` biçiminde (`test-seti/README.md`). İçeriği:
-    - 240 deprem penceresi: eğitimde kullanılmayan STEAD test olayları + kartın ayrı gün kaydedilen gürültüsü (oturum B),
-    - 120 yalnız gerçek gürültü penceresi,
-    - 40 yanıltıcı darbe penceresi.
+- **Test verisi:** 368 pencere + 66.7 dakikalık kesintisiz kayıt, hepsi kartın oturum B kaydından (`test-seti/README.md`):
+  - 240 deprem penceresi: eğitimde kullanılmayan STEAD test olayları, 5-400 mg, oturum B gürültüsüne eklenmiş;
+  - 96 yalnız gerçek gürültü penceresi;
+  - 32 yanıltıcı darbe penceresi (kapı çarpması benzeri);
+  - `surekli/`: B'nin ham kaydı. Canlı demonun karar mantığıyla saatlik yanlış alarm ölçülür.
 - **Eğitim süreci:** RunPod (x86_64, NVIDIA GPU), PyTorch. Ayrıntılar ve betikler `training/README.md`'de.
 - **Hızlandırıcıya derleme:**
   - Araç: TI edgeai-tidl-tools `11_00_06_00` (kartın C7x yazılımıyla uyumlu etiket), ONNX Runtime
-    TIDLCompilationProvider, 8 bit nicemleme ve kalibrasyon.
+    TIDLCompilationProvider, **16 bit** nicemleme. Kalibrasyonda tepe genliğe göre katmanlı seçilmiş 50 geliştirme penceresi kullanılır. 8 bit, x86 öykünmesinde P F1'den 2.4 puan kaybettirdiği için 16 bit seçildi (aşağıda).
   - Betik: `training/tidl_derle.py`.
 - **Hızlandırıcıda / CPU'da çalışan kısım:**
   - C7x/MMA: ağın tamamı (Conv, Relu, Add).
@@ -112,17 +114,45 @@ cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
 
 ## Sonuçlar
 
-Sonuçlar eğitilmiş model ve asıl test setiyle `olcum/calistir.py` çalıştırıldıktan sonra yazılacak.
-Ölçüm çıktısı `sonuc.json`; örnek başına seçimler `tahminler.csv`.
+Asıl test seti, eğitilmiş model (`model/sismonet.onnx`), eşik 0.5 (geliştirme kümesinde seçildi).
+Ölçüm `degerlendir.sh` ile yapıldı; çıktılar `sonuc.json` ve `tahminler.csv`.
 
-| | Değer |
+| | KUZGUN-SİSMO | STA/LTA (aynı test seti) |
+|---|---|---|
+| **P dalgası F1 (±0.5 s)** | **0.838** | 0.561 |
+| P kesinlik / duyarlılık | 0.912 / 0.775 | 0.552 / 0.571 |
+| P varış zamanı ortalama hatası | 0.070 s | — |
+| S dalgası F1 / ortalama hata | 0.915 / 0.090 s | yöntem S seçmez |
+| P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.88 / 0.91 | — |
+| Yanlış alarm, 128 gürültü ve darbe penceresi | 1 pencere (saatte 0.94) | — |
+| **Yanlış alarm, 63.5 dk kesintisiz kayıt** | **0** | — |
+
+- **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
+- **Kesintisiz kayıt:** canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı. Bu ölçümde 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
+- **İlk model:** ezberleyen ilk model aynı test setinde P F1 0.708 ve saatte 73 yanlış alarm verdi.
+
+**Hızlandırıcı:**
+
+- **Derleme:** TIDL derlemesinde ağın 39 düğümünün tamamı tek alt grafa, yani C7x/MMA'ya düştü (`model/artifacts/derleme_raporu.json`).
+- **Nicemleme etkisi:** TIDL x86 öykünmesinde, aynı 600 geliştirme penceresinde ölçüldü (`training/tidl_dogruluk.py`). Kartın C7x'i ile birebir aynı sonucu vermesi beklenir:
+
+  | | P F1 | S F1 | Gürültü penceresinde alarm |
+  |---|---|---|---|
+  | CPU, float | 0.824 | 0.901 | 0 / 230 |
+  | **TIDL 16 bit (repoda)** | **0.818** | **0.865** | 0 / 230 |
+  | TIDL 8 bit | 0.800 | 0.837 | 0 / 230 |
+
+  Bazı büyük genlikli pencerelerde 16 bitte de belirgin bir olasılık farkı kalıyor; inceleme `training/README.md`'de.
+- **C7x'te çalıştırma henüz doğrulanamadı:** kullandığımız uzaktan erişim kartında (o1-01) `t3-gem-o1-edgeai` ve bağımlılıkları kurulu değil, `/opt/t3-edgeai-env` dosyası yok. Paket kurmak yasak olduğu için durum T3'e bildirildi.
+  - Bu ortamda `degerlendir.sh` TIDL oturumunu önce ayrı bir süreçte dener. O süreç çökerse (bu kartta çıkış kodu -11) model CPU'da çalışır ve sonuçta `tidl_aktif: 0` yazar.
+
+| Ölçüm | Değer |
 |---|---|
-| P dalgası F1 (±0.5 s) | ölçülecek |
-| STA/LTA P F1 (aynı test seti) | ölçülecek |
-| Saatlik yanlış alarm | ölçülecek |
-| FPS (uçtan uca pencere/s) | ölçülecek |
-| Gecikme ortalama / p95 (ms), C7x | ölçülecek |
-| Gecikme ortalama (ms), yalnız CPU | ölçülecek |
+| Gecikme ortalama / p95, A53 CPU (uzaktan erişim kartı)¹ | 19.7 / 20.4 ms |
+| Uçtan uca pencere hızı, A53 CPU¹ | 40.8 pencere/s |
+| Gecikme, C7x | referans ortamlı kartta ölçülecek |
+
+¹ 17.12.2026'da aynı mimarideki eğitilmemiş modelle ölçüldü. Çizge ve işlem sayısı aynı olduğu için gecikme ağırlıklardan bağımsızdır; eğitilmiş modelle yeniden ölçülecek.
 
 `degerlendir.sh` aynı test setini hızlandırıcıda ve yalnız CPU'da çalıştırır. Sonuçta hız kazancı
 (`hizlanma_kat`), iki çıktı arasındaki en büyük olasılık farkı ve CPU ile elde edilen F1 raporlanır.

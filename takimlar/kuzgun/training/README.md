@@ -82,7 +82,7 @@ python3 training/egit.py --veri /workspace/veri --gurultu '/workspace/kayitlar/i
 python3 training/onnx_aktar.py --agirlik /workspace/egitim/tam/en_iyi.pt --cikti model/sismonet.onnx
 source /workspace/tidl_ortam.sh
 python3 training/tidl_derle.py --model model/sismonet.onnx --artifacts model/artifacts \
-    --kalibrasyon /workspace/egitim/tam/kalibrasyon.npy --temizle
+    --kalibrasyon /workspace/egitim/tam/kalibrasyon.npy --bit 16 --temizle
 deactivate
 
 # Teslimdeki test seti ve demo olayları (oturum B; yoksa --gurultu-bolum 0.8:1 ile A'nın son %20'si)
@@ -99,6 +99,23 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - x86 öykünmesindeki TIDL ile CPU çıktıları arasındaki fark.
 
 `model/artifacts/` kartta `src/araclar/tidl_dene.py` ile sınanır.
+
+## Nicemleme (18.12.2026)
+
+`tidl_dogruluk.py` aynı 600 geliştirme penceresini ONNX Runtime CPU'da ve TIDL x86 öykünmesinde çalıştırır. Kararlar kartta kullanılan kodla verilir (eşik 0.5).
+
+| | P F1 | S F1 | olasılık farkı %99 / en büyük |
+|---|---|---|---|
+| CPU, float | 0.824 | 0.901 | — |
+| TIDL 16 bit | 0.818 | 0.865 | 0.77 / 0.87 |
+| TIDL 8 bit | 0.800 | 0.837 | 0.88 / 0.96 |
+| TIDL 8 bit, 600 pencerelik havuzdan katmanlı kalibrasyon | 0.801 | 0.832 | 0.88 / 0.96 |
+| TIDL 16 bit, aynı havuz | 0.819 | 0.862 | 0.77 / 0.87 |
+
+- **Seçim:** repoya 16 bit derleme kondu. 8 bit P F1'den 2.4, S F1'den 6.4 puan kaybettiriyor. 16 bit kayıp 0.6 puan; 90 M MAC'lik ağ için C7x'te gerçek zaman bütçesi (0.5 s adım) çok rahat.
+- **Fark kenarlarda değil:** pencere kenarındaki karelerde fark ~0; fark, büyük genlikli (PGA > 200 mg) birkaç pencerenin orta karelerinde yoğunlaşıyor.
+- **İlk varsayım ve sınaması:** kalibrasyon kümesi neredeyse yalnız küçük genlikli pencerelerden oluşuyordu, bu yüzden aktivasyon aralığının kırpıldığı düşünüldü. Kalibrasyon pencereleri tepe genliğe göre katmanlı seçildi (`karisim.genlige_gore_sec`), ama sonuç değişmedi.
+- **Bugünkü değerlendirme:** 16 bitte de fark kaldığı için aralık kırpmasından çok yapısal bir uyumsuzluk olabilir. Derleyici adım 2×2'li 1×7 ve 1×5 evrişimler için "sınırlı doğrulama" uyarısı veriyor. Karma hassasiyet ve adım-1 evrişim + ayrı alt örnekleme denenecek.
 
 ## Derleme sorunlarında yedek yollar
 

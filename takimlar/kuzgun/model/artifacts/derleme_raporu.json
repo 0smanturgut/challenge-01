@@ -1,0 +1,13 @@
+{
+  "onnx_dugum": 39,
+  "allowedNode_satir": 41,
+  "allowedNode_ilk_satir": "1",
+  "altgraf_dosyalari": [
+    "subgraph_0_tidl_net.bin"
+  ],
+  "altgraf_sayisi": 1,
+  "tidl_cpu_logit_farki_maks": 1.7458610534667969,
+  "tidl_cpu_olasilik_farki_maks": 0.018428727984428406,
+  "bit": 16,
+  "runtimes_svg": "docs/tidl_runtimes.svg"
+}
