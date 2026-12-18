@@ -184,6 +184,29 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - Ölçütler sağlanmazsa model 2 kalır; deney "denendi, alınmadı" diye buraya yazılır.
 - Sağlanırsa 20.12.2026'da resmî ölçüm yenilenir. B, C, D ve E sonuçları, iyi ya da kötü, iki model için de raporlanır.
 
+## Planlanan sınama: gerçek ivmeölçer kayıtları (plan sonuçlardan önce yazıldı, 18.12.2026 19:40)
+
+**Amaç:** test setindeki depremler hız ölçer kayıtlarının türeviyle ivmeye çevrilir (yarı sentetik). Bu sınama, modelin
+gerçek ivmeölçer (kuvvetli yer hareketi, kanal kodu HN) dalga biçiminde de çalışıp çalışmadığını gösterir.
+
+**Veri:**
+1. Önce STEAD'in test bölümündeki (olaylar `source_id`'ye göre eğitimden ayrık) HN kayıtları.
+2. STEAD test bölümünde 100'den az HN olayı varsa INSTANCE veri setinin (Michelini vd. 2021) HN kayıtları. Bu kayıtlarda eğitimle olay paylaşımı olamaz, çünkü model INSTANCE'ı hiç görmedi.
+3. İkisi de olmazsa sınama yapılmadı diye yazılır.
+
+**Hazırlık** (test setiyle aynı, tek fark türev alınmaması):
+- Kayıt zaten ivme olduğu için türev alınmaz.
+- 1-20 Hz bant geçiren süzgeç, 100 Hz.
+- Tepe ivme 5-400 mg arasında log-düzgün, rastgele 3B dönüş.
+- Oturum B gürültüsüne eklenir. P 2-10. saniyede; olay başına bir kayıt; en çok 240 olay; tohum 2027.
+
+**Ölçüm:** model 2, eşikler ve kurallar `3ed12fc`'deki gibi. Değerlendirme `degerlendir.py` ile CPU'da:
+- P F1 (±0.5 s), S F1, aynı pencerelerde STA/LTA;
+- MMI bantlarına göre P duyarlılığı.
+
+**Raporlama:** sonuç ne olursa olsun ana README'ye yazılır; teslimdeki test setiyle (0.838) yan yana.
+Bu sınamanın sonucuna göre model, eşik ya da kural değiştirilmez.
+
 ## Derleme sorunlarında yedek yollar
 
 | Belirti | Yapılacak |
