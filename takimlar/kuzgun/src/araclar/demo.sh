@@ -106,12 +106,16 @@ yol = Path(sys.argv[1]); s = json.loads(yol.read_text()); e = s["ek_metrikler"]
 zaman = yol.parents[2].name
 print(f"\nSon resmî ölçüm (olcum/calistir.py, {zaman[6:8]}.{zaman[4:6]}.{zaman[:4]} {zaman[9:11]}:{zaman[11:13]}, "
       f"{s['ornek_sayisi']} test örneği):")
-print(f"  P dalgası F1 {s['metrik_degeri']:.3f} (aynı model CPU'da {e['cpu_p_f1']:.3f})   S dalgası F1 {e['s_f1']:.3f}   "
+ga = f" [%95 GA {e['p_f1_ga95_alt']:.2f}-{e['p_f1_ga95_ust']:.2f}]" if "p_f1_ga95_alt" in e else ""
+print(f"  P dalgası F1 {s['metrik_degeri']:.3f}{ga} (aynı model CPU'da {e['cpu_p_f1']:.3f})   S dalgası F1 {e['s_f1']:.3f}   "
       f"(STA/LTA P F1 {e['sta_lta_p_f1']:.3f})")
 print(f"  Model gecikmesi: C7x {s['gecikme_ort_ms']:.2f} ms, CPU {e['cpu_gecikme_ort_ms']:.2f} ms "
       f"({e['hizlanma_kat']:.1f} kat hızlı)   TIDL etkin: {'evet' if e['tidl_aktif'] else 'hayır'}")
-print(f"  Kesintisiz {e['surekli_kayit_dk']:.1f} dakikalık kart gürültüsünde yanlış alarm: "
+print(f"  Test oturumunun {e['surekli_kayit_dk']:.1f} dakikalık sürekli kaydında yanlış alarm (sabit 0.5 s adımlı tarama): "
       f"{int(e['surekli_yanlis_alarm_sayisi'])}")
+if "uyari_suresi_medyan_s" in e:
+    print(f"  Uyarı süresi: doğru seçilen P'den S dalgasına medyan {e['uyari_suresi_medyan_s']:.1f} s "
+          f"({int(e['uyari_suresi_ornek'])} test depremi)")
 PY
 fi
 echo

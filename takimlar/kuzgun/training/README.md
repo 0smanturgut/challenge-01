@@ -17,7 +17,8 @@ Eğitim verisi bu klasöre konmaz.
 | `egit.py` | Eğitim, geliştirme kümesinde F1 ile model seçimi, eşik taraması, TIDL kalibrasyon girdileri | RunPod (GPU) |
 | `test_seti_olustur.py` | Teslimdeki `test-seti/` ve canlı demonun olay dosyası | RunPod |
 | `tidl_dogruluk.py` | Aynı pencerelerde CPU (float) ve TIDL öykünmesi (8/16 bit) P/S F1 karşılaştırması | RunPod |
-| `surekli_alarm.py` | Kesintisiz kart kaydında canlı demo mantığıyla saatlik yanlış alarm | her yerde (ONNX Runtime) |
+| `surekli_alarm.py` | Sürekli kart kaydında canlı demo mantığıyla saatlik yanlış alarm; `--kaydirma` ile farklı adım zamanlamaları | her yerde (ONNX Runtime) |
+| `akis_uyari.py` | Test depremlerini sürekli gürültüye canlı demonun koduyla ekleyip tespit gecikmesini ve uyarı süresini ölçer | her yerde (ONNX Runtime) |
 
 ## Veri ve etiketler
 

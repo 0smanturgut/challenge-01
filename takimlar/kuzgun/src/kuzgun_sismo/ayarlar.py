@@ -33,6 +33,13 @@ S_DUZELTME_FARKI = 0.15
 # Değerlendirme (metrik.py)
 TOLERANS_SN = 0.5             # P/S varış zamanı eşleşme toleransı
 PGA_ARALIKLARI_MG = ((5.0, 20.0), (20.0, 100.0), (100.0, float("inf")))
+# Şiddet (MMI) bantları, tepe ivme sınırları mg (1 %g = 10 mg). Kaynak: ShakeMap'in aletsel şiddet tablosu,
+# Wald vd. (1999), Earthquake Spectra 15(3); tablo: https://www.cisn.org/shakemap/nc_new/scientific.html
+# (II-III zayıf 0.17-1.4 %g, IV hafif 1.4-3.9, V orta 3.9-9.2, VI güçlü 9.2-18, VII çok güçlü 18-34, ...).
+# ShakeMap yatay bileşenin tepesini kullanır; test setindeki pga_mg üç eksenin en büyüğüdür, atama yaklaşıktır.
+MMI_BANTLARI_MG = (("2_3", 0.0, 14.0), ("4", 14.0, 39.0), ("5", 39.0, 92.0), ("6", 92.0, 180.0),
+                   ("7_ustu", 180.0, float("inf")))
+BOOTSTRAP_TEKRAR = 2000       # güven aralıkları için pencere yeniden örnekleme sayısı
 
 # Model dosyaları (takım klasörüne göre)
 MODEL_YOLU = "model/sismonet.onnx"

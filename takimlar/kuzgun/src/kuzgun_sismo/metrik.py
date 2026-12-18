@@ -69,6 +69,42 @@ def pga_duyarliliklari(pga_mg: list[float], eslesti: list[bool]) -> dict[str, fl
     return sonuc
 
 
+def mmi_duyarliliklari(pga_mg: list[float], eslesti: list[bool]) -> dict[str, float]:
+    """Şiddet (MMI) bandına göre P duyarlılığı; bantlar ayarlar.MMI_BANTLARI_MG (Wald vd. 1999)."""
+    sonuc = {}
+    pga = np.asarray(pga_mg, dtype=float)
+    es = np.asarray(eslesti, dtype=bool)
+    for ad, alt, ust in ayarlar.MMI_BANTLARI_MG:
+        maske = (pga >= alt) & (pga < ust)
+        sonuc[f"duyarlilik_mmi_{ad}"] = float(es[maske].mean()) if maske.any() else 0.0
+        sonuc[f"ornek_mmi_{ad}"] = float(maske.sum())
+    return sonuc
+
+
+def _f1(sayilar: np.ndarray) -> np.ndarray:
+    """sayilar [..., 3] = (dp, yp, yn) -> F1 (2dp / (2dp + yp + yn))."""
+    dp, yp, yn = sayilar[..., 0], sayilar[..., 1], sayilar[..., 2]
+    payda = 2 * dp + yp + yn
+    return np.where(payda > 0, 2 * dp / np.maximum(payda, 1), 0.0)
+
+
+def bootstrap_f1(a: list[tuple[int, int, int]], b: list[tuple[int, int, int]] | None = None,
+                 tekrar: int = ayarlar.BOOTSTRAP_TEKRAR, tohum: int = 0) -> dict[str, float]:
+    """Pencere başına (dp, yp, yn) sayılarından F1 için %95 güven aralığı (yüzdelik bootstrap).
+
+    b verilirse aynı pencereler üzerinde eşli yeniden örnekleme ile F1(a) - F1(b) farkının aralığı da döner.
+    """
+    a = np.asarray(a, dtype=float)
+    rng = np.random.default_rng(tohum)
+    idx = rng.integers(0, len(a), size=(tekrar, len(a)))
+    fa = _f1(a[idx].sum(axis=1))
+    sonuc = {"alt": float(np.percentile(fa, 2.5)), "ust": float(np.percentile(fa, 97.5))}
+    if b is not None:
+        fark = fa - _f1(np.asarray(b, dtype=float)[idx].sum(axis=1))
+        sonuc.update({"fark_alt": float(np.percentile(fark, 2.5)), "fark_ust": float(np.percentile(fark, 97.5))})
+    return sonuc
+
+
 def yanlis_alarm_saatlik(alarm_sayisi: int, gurultu_pencere_sayisi: int,
                          pencere_sn: float = ayarlar.PENCERE_SN) -> float:
     saat = gurultu_pencere_sayisi * pencere_sn / 3600.0

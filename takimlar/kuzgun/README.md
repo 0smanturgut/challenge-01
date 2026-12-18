@@ -4,12 +4,25 @@ T3 Gemstone O1'in kart üstü ICM-20948 ivmeölçerinden gelen titreşimde depre
 anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz SismoNet-Lite modeliyle gerçek zamanlı bulur.
 
 > **Durum (18.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü.
-> - P F1 0.838; C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
+> - P F1 0.838 (%95 güven aralığı 0.79-0.88); C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
+> - Canlı akışta P alarmı, S dalgasından medyan 4.6 s önce. Orta (MMI V) ve daha güçlü sarsıntılarda depremlerin %98-100'ünde alarm.
 > - Model gecikmesi 2.37 ms; A53 CPU'ya göre 8.5 kat hızlı.
-> - Kesintisiz 63.5 dakikalık gerçek kart gürültüsünde 0 yanlış alarm.
-> - Modelin hiç görmediği ikinci bir kartın 162 dakikalık gürültüsünde 1 yanlış alarm (saatte 0.37).
+> - **Yanlış alarm, kör ölçüm:** saatte 1.1. Ölçüm, kurallar dondurulduktan sonra modelin hiç görmediği ikinci bir kartta kaydedilen 162 dakikada, canlı demonun adım zamanlamasıyla yapıldı.
+> - Resmî aracın sabit adımlı taraması, test oturumunun 63.5 dakikalık kaydında 0 yanlış alarm buluyor. Canlı zamanlamayla aynı kayıtta oran saatte 2.8 ([Adım zamanlamasına duyarlılık](#adım-zamanlamasına-duyarlılık)).
 >
 > Ayrıntı: [Sonuçlar](#sonuçlar).
+
+**İddialar ve kanıt dosyaları** (hepsi repoda):
+
+| İddia | Kanıt |
+|---|---|
+| P F1 0.838, C7x 2.37 ms, CPU'ya göre 8.5 kat | `docs/kart_olcumu_20261218/sonuc.json` ve `durum.json` (resmî araç, commit `b7c0177`, commit dışı değişiklik yok) |
+| Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261218/calistirma.log` |
+| C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`), `docs/kart_olcumu_20261218/tahminler.csv`, `training/README.md` "Nicemleme" |
+| Kör ölçüm, ikinci kart: sabit adımla 162 dakikada 1 yanlış alarm, canlı zamanlamayla saatte 1.1 | `docs/kor_olcum_20261218.json`, `docs/canli_zamanlama_20261218.json`, `training/surekli_alarm.py` |
+| Yanlış alarmın adım zamanlamasına bağlı olduğu | `docs/zamanlama_duyarliligi_20261218.json` |
+| Canlı uyarı süresi ve şiddete göre alarm oranı | `docs/akis_uyari_20261218.json`, `training/akis_uyari.py` |
+| Test verisi eğitimde kullanılmadı | `test-seti/README.md` (olaylar `source_id`'ye göre ayrık, ayrı gürültü oturumu), `training/README.md` |
 
 ## Problem ve kullanım senaryosu
 
@@ -112,7 +125,7 @@ Betiğin adımları:
       İlk eğitimde bu yoktu ve model 20 dakikalık kaydı ezberledi (ayrıntı: `training/README.md`).
   - Etiket: P ve S varışlarında σ = 0.2 s Gauss eğrileri.
   - Ayrım: olaylar `source_id`'ye göre ayrılır; aynı deprem eğitim ve testte bulunmaz.
-- **Test verisi:** 368 pencere + 66.7 dakikalık kesintisiz kayıt, hepsi kartın oturum B kaydından (`test-seti/README.md`):
+- **Test verisi:** 368 pencere + 66.7 dakikalık sürekli kayıt, hepsi kartın oturum B kaydından (`test-seti/README.md`):
   - 240 deprem penceresi: eğitimde kullanılmayan STEAD test olayları, 5-400 mg, oturum B gürültüsüne eklenmiş;
   - 96 yalnız gerçek gürültü penceresi;
   - 32 yanıltıcı darbe penceresi (kapı çarpması benzeri);
@@ -138,12 +151,15 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 | | KUZGUN-SİSMO, C7x | aynı model, A53 CPU | STA/LTA (aynı test seti) |
 |---|---|---|---|
 | **P dalgası F1 (±0.5 s)** | **0.838** | 0.838 | 0.561 |
+| P F1 %95 güven aralığı (bootstrap) | 0.794-0.880 | aynı | fark: model, STA/LTA'dan 0.22-0.33 yüksek |
 | P kesinlik / duyarlılık | 0.912 / 0.775 | 0.912 / 0.775 | 0.552 / 0.571 |
 | P varış zamanı ortalama hatası | 0.070 s | 0.070 s | — |
 | S dalgası F1 / ortalama hata | 0.915 / 0.090 s | 0.915 / 0.090 s | yöntem S seçmez |
+| S F1 %95 güven aralığı | 0.880-0.946 | aynı | — |
 | P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.88 / 0.91 | 0.57 / 0.88 / 0.91 | — |
 | Yanlış alarm, 128 gürültü ve darbe penceresi | 1 pencere (saatte 0.94) | 1 pencere | — |
-| **Yanlış alarm, 63.5 dk kesintisiz kayıt** | **0** | 0 | — |
+| Yanlış alarm, oturum B'nin sürekli kaydı (taranan 63.5 dk), sabit 0.5 s adım | 0 | 0 | — |
+| **Aynı kayıt, canlı demonun adım zamanlaması** ([ayrıntı](#adım-zamanlamasına-duyarlılık)) | — | **saatte 2.8** | — |
 
 | Hız (kartta) | C7x/MMA | A53 CPU |
 |---|---|---|
@@ -153,20 +169,59 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 | FPS (uçtan uca, pencere/s) | 136.8 | — |
 | Hız kazancı (model) | **8.5×** | 1× |
 
-**İkinci kart (test setinin dışında, ek ölçüm):**
+**Erken uyarı açısından (test setinin 240 depremi):**
+
+- **Pencere düzeyinde:** P doğru seçilen 186 depremde, seçilen P anından gerçek S'ye medyan 6.0 s kalıyor. %10'luk dilimde bu süre 2.0 s, %90'lık dilimde 12.0 s.
+- **Canlı akışta** (`training/akis_uyari.py`):
+  - Kurulum: her deprem, test oturumu B'nin sürekli kaydından rastgele bir kesite, demodaki kodla (`canli.Enjeksiyon`, `canli.Serit`, 0.5 s adım) eklendi. Tepe ivmeler test setindekilerle aynı. Model ve eşikler değişmedi.
+  - P alarmı P'den medyan 1.5 s sonra veriliyor; %90'ı 2.0 s içinde.
+  - P alarmından gerçek S'ye medyan **4.6 s** kalıyor. Alarm verilen depremlerin %89'unda alarm S'den önce geliyor.
+  - S-P süresi 3 s'den kısa olan çok yakın depremlerde uyarı süresi yok denecek kadar az (medyan 0.2 s).
+  - Alarm verilen depremlerin %86'sında P anı ±0.5 s içinde.
+  - Ham sonuç: `docs/akis_uyari_20261218.json`.
+- **Şiddet bandına göre** (MMI; tepe ivme sınırları ShakeMap'in Wald vd. 1999 tablosundan):
+
+  | Şiddet (MMI) | Tepe ivme | Deprem | Pencerede P duyarlılığı | Canlı akışta P alarmı | Canlı uyarı medyanı |
+  |---|---|---|---|---|---|
+  | II-III, zayıf (çoğu kişi hissetmez) | 5-14 mg | 64 | 0.52 | %73 | 4.0 s |
+  | IV, hafif | 14-39 mg | 60 | 0.80 | %92 | 4.4 s |
+  | V, orta (çok hafif hasar) | 39-92 mg | 45 | 0.89 | %98 | 4.2 s |
+  | VI, güçlü (hafif hasar) | 92-180 mg | 37 | 0.97 | %100 | 6.6 s |
+  | VII ve üstü (orta ve ağır hasar) | 180-400 mg | 34 | 0.85 | %100 | 4.0 s |
+
+  - **Kaynak:** sınırlar CISN ShakeMap'in arka plan sayfasındaki tablodan (https://www.cisn.org/shakemap/nc_new/scientific.html), 1 %g = 10 mg.
+  - **Yaklaşıklık:** ShakeMap yatay bileşenin tepesini kullanır; test setindeki tepe ivme üç eksenin en büyüğü.
+  - **Pencere ile canlı akışın farkı:** pencere düzeyinde P'nin ±0.5 s içinde bulunması gerekir. Canlı akışta ise model P'yi birden çok adımda görür.
+  - **Düşük duyarlılık:** en düşük duyarlılık, insanların çoğunun hissetmediği zayıf sarsıntıda.
+- **Deprem öncesi alarm:** 2 kesitte alarm, deprem eklenmeden önce geldi. İkisi de B kaydının 51.8. dakikasındaki aynı gürültü bölgesinde. Nedeni aşağıda: [Adım zamanlamasına duyarlılık](#adım-zamanlamasına-duyarlılık).
+
+**Kör ölçüm: ikinci kart, kurallar dondurulduktan sonra (test setinin dışında):**
 - **Veri:** uzaktan erişim kartı o1-03'te iki kesintisiz oturum kaydedildi, ikisinde de taşma ve boşluk yok:
   - oturum C: 75 dakika, 466.105 örnek;
   - oturum D: 88 dakika, 546.761 örnek.
-- **Neden önemli:** model bu kartın hiçbir verisini görmedi. Kart, test setinin kaydedildiği o1-01'den farklı açıyla duruyor (x ekseninde -77 mg; o1-01'de -17 mg).
-- **Sonuç:** kayıtlar canlı demonun karar mantığıyla, 0.5 s adımla tarandı (`training/surekli_alarm.py`).
-  - C: 74.5 dakikada **0 yanlış alarm**.
-  - D: 87.5 dakikada **1 yanlış alarm**. Alarm sıradan gürültüde çıktı (çevresindeki 40 saniyede tepe ivme 5 mg altında); P olasılığı eşiği ancak aştı (0.51, eşik 0.5).
+- **Neden kör:**
+  - Model, eşikler ve alarm kuralı commit `3ed12fc`'de (18.12.2026 01:36) donduruldu. C kaydı 08:54'te başladı, D 10:17'de.
+  - Sonradan eklenen tek karar değişikliği canlı akıştaki S tahmini düzeltmesi. Bu düzeltme alarm sayısını etkilemez. C ve D `3ed12fc` koduyla tarandığında da sonuç aynı.
+  - C'nin ilk 10 dakikası demo provalarında arka plan gürültüsü olarak kullanıldı. C ayrıca repoya alınmayan model 3'ün eğitiminde kullanıldı (`training/README.md`); repodaki model bundan etkilenmedi.
+  - D hiçbir işte kullanılmadan önce tarandı.
+- **Neden önemli:**
+  - Model bu kartın hiçbir verisini görmedi.
+  - Kart, test setinin kaydedildiği o1-01'den farklı açıyla duruyor: x ekseninde -77 mg, o1-01'de -17 mg.
+  - Test oturumundaki 0 yanlış alarm, o kayıt görüldükten sonra eklenen bir kuralla elde edildi (aşağıda). Bu ölçümde böyle bir etki yok.
+- **Sonuç:** kayıtlar canlı demonun karar mantığıyla, önce resmî taramadaki gibi sabit 0.5 s adımla tarandı (`training/surekli_alarm.py`).
+  - C: 74.5 dakikada 0 yanlış alarm.
+  - D: 87.5 dakikada 1 yanlış alarm. Alarm sıradan gürültüde çıktı (çevresindeki 40 saniyede tepe ivme 5 mg altında); P olasılığı eşiği ancak aştı (0.51, eşik 0.5).
   - Toplam: 162 dakikada 1 yanlış alarm, saatte 0.37.
-  - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi.
+  - **Canlı demonun adım zamanlamasıyla:** C'de saatte 0.8, D'de saatte 1.4; toplam **saatte 1.1**. Canlı kullanımı temsil eden değer bu (aşağıda).
+  - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi. Taramalar CPU'da yapıldı.
 - **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
-- **Kesintisiz kayıt:** canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı. Bu ölçümde 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
+- **Oturum B'nin sürekli kaydı:**
+  - Canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı.
+  - Kayıt 66.7 dakika ama kayıt aracının eski sürümü yüzünden 5 kısa boşluk içeriyor (toplam 11.7 s). İlk 30 saniye ve boşluğa denk gelen pencereler atlandığı için 63.5 dakika taranıyor.
+  - Bu ölçümdeki 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
+  - Bu 0, sabit adım zamanlamasına da bağlı. Canlı demonun zamanlamasıyla aynı kayıtta saatte 2.8 yanlış alarm çıkıyor (aşağıda).
 - **İlk model:** ezberleyen ilk model aynı test setinde P F1 0.708 ve saatte 73 yanlış alarm verdi.
 - **Canlı akışta S tahmini:**
   - Model, P'nin kodasındaki güçlü bir ikincil fazı da yaklaşık 0.6 olasılıkla S sayabiliyor; gerçek S'ye 0.9 civarı veriyor.
@@ -197,10 +252,39 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - **Yöntem:** Sisteme paket kurmadan, T3'ün apt deposundaki resmî paketleri `apt-get download` ile indirdik ve home klasörüne açtık: `arm-tidl-j722s`, `libti-vision-apps-j722s`, `t3-onnxruntime`, `ti-rpmsg-char` ve `t3-gem-o1-edgeai` içindeki `onnxruntime_tidl` tekerleği. Root gerekmez. Paket listesi de ayrı bir klasöre indirilir; sistemin apt durumu, imaj ve overlay değişmez. Betik 18.12.2026'da o1-03'te boş bir klasöre baştan kuruldu ve C7x'te doğrulandı.
   - **Çalıştırma:** Ölçüm `LD_LIBRARY_PATH` ve `PYTHONPATH` ile bu kopyaya yönlendirildi; adımlar `src/araclar/edgeai_kullanici_alani.sh` içinde. Referans ortamda aynı kitaplıklar sistem yollarındadır.
   - **Kartlar arası fark:** o1-01'de aynı yöntemle TIDL oturumu açılırken süreç çöktü (çıkış kodu -11, nedeni belirlenemedi); o1-03'te çalıştı.
+  - **Jüri kartında:** `olcum/calistir.py` `/opt/t3-edgeai-env` ortamını yükler; kitaplıklar sistem yollarından gelir ve bu kopya gerekmez. `degerlendir.sh` iki durumda da aynıdır.
   - **Çökme sigortası:** TIDL oturumu açılamazsa `degerlendir.sh` modeli CPU'da çalıştırır ve sonuçta `tidl_aktif: 0` yazar. TIDL önce ayrı bir süreçte denendiği için C7x tarafındaki bir çökme ölçümü durdurmaz.
 
 `degerlendir.sh` aynı test setini hızlandırıcıda ve yalnız CPU'da çalıştırır. Sonuçta hız kazancı
 (`hizlanma_kat`), iki çıktı arasındaki en büyük olasılık farkı ve CPU ile elde edilen F1 raporlanır.
+
+### Adım zamanlamasına duyarlılık
+
+Bu zayıflığı 18.12.2026'da kendimiz bulduk. Eşik, kural ve model bu bulguya bakılarak değiştirilmedi.
+
+- **Gözlem:** sürekli kayıt taraması sabit 0.5 s adımla yapılıyor. İlk adım 0.01 s kaydırılınca sonuç değişiyor (`docs/zamanlama_duyarliligi_20261218.json`, 10 kaydırma):
+  - B: 0.00, 0.02, 0.04... s kaydırmada 0 alarm; 0.01, 0.03... s kaydırmada 51.7. dakikada 1 alarm.
+  - D: aynı desen, 1 ya da 2 alarm. C: 10 kaydırmada da 0.
+- **Neden:** modelde üç tane 2 adımlı (stride 2) evrişim var; toplam adım 8 örnek.
+  - Girdi tek sayıda örnek kayınca ilk katman farklı örnekleri görür ve çıktı biraz değişir.
+  - Eşiğe yakın gürültü bölgelerinde (P olasılığı 0.48-0.55) bu fark alarmı belirler.
+  - Sabit 0.5 s adım (50 örnek, çift sayı) bütün tarama boyunca aynı hizalama grubunda kalır.
+- **Canlı demoda:** her adım, önceki adımdan 0.5 s sonra gelen ilk IMU bloğuyla atılır (okuma aralığı 50 ms). Pencere son örneğe hizalanır. Böylece hizalama adımdan adıma değişir ve eşiğe yakın bir bölge birçok farklı hizalamayla denenir.
+- **Ölçüm:** `training/surekli_alarm.py --canli-tohum 0 1 2 3 4` bu zamanlamayı 5 rastgele tohumla taklit eder (`docs/canli_zamanlama_20261218.json`, CPU):
+
+  | Kayıt | Sabit 0.5 s adım (resmî tarama) | Canlı demonun zamanlaması, 5 tohum |
+  |---|---|---|
+  | B, test (63.5 dk) | 0 | saatte 2.8 (her tohumda 3 alarm) |
+  | C, kör (74.5 dk) | 0 | saatte 0.8 |
+  | D, kör (87.5 dk) | 1 (saatte 0.7) | saatte 1.4 |
+  | **C+D, kör (162 dk)** | saatte 0.37 | **saatte 1.1** |
+
+- **Doğrulama:** üç kayıt, gerçek `canli.py` koduyla dosyadan oynatıldı; canlı şeritte aynı anlarda alarm çıktı. B'de bunlara ek olarak kayıt boşluğuna denk gelen bir alarm var, çünkü oynatma boşlukları atlamıyor.
+- **Anlamı:** canlı kullanımı temsil eden değer, saatte yaklaşık 1 yanlış alarm. 56 saniyelik demo için bu yaklaşık %2 olasılık. Resmî aracın B'deki 0'ı sabit zamanlamanın sonucudur.
+- **Olası çözümler:**
+  - kaydırmaya dayanıklı model: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma;
+  - birkaç hizalamanın çıktısının ortalaması.
+  - İkisi de yalnız geliştirme verisiyle ayarlanmalı ve yeni bir kör kayıtla sınanmalı. B, C ve D artık bu amaçla kör sayılmaz.
 
 ## Demo videosu
 
@@ -231,7 +315,28 @@ Yöntem, forumda sorulan soruya verilen yanıtla uyumludur (community.t3gemstone
 
 ## Bu yarışmadaki katkı
 
-Proje bu yarışma için geliştirilmiştir.
+Proje bu yarışma için sıfırdan geliştirildi. Hazır bir deprem modeli ya da hazır bir uygulama kullanılmadı.
+
+Yarışmada yaptıklarımız:
+
+- **Model:** SismoNet-Lite, TIDL'ın desteklediği katmanlarla (yalnız Conv, Relu ve Add) tasarlandı ve sıfırdan eğitildi. Ağın tamamı tek alt graf olarak C7x'te çalışır.
+- **Sensör sürücüsü:** ICM-20948 için kullanıcı alanında çalışan SPI sürücüsü (`src/kuzgun_sismo/imu/`). İmaja ve overlay'e dokunmaz.
+- **Kart gürültüsü:** kartın kendi sensörüyle dört oturum kaydedildi, toplam 275 dakika:
+  - A, 45 dk: eğitim;
+  - B, 67 dk: test;
+  - C, 75 dk ve D, 88 dk: ikinci kartta kör ölçüm.
+- **Test seti:** STEAD test depremleri, eğitimde hiç kullanılmamış B oturumunun gürültüsüne eklendi. Olaylar kaynağa göre eğitimden ayrık.
+- **Nicemleme bulgusu:** kalibrasyon en yüksek genlikli pencerelerle yapılınca C7x çıktısı CPU ile örtüştü; P F1 farkı 0.
+- **Kurulum betiği:** Edge AI paketleri eksik olan uzaktan erişim kartlarında, sisteme paket kurmadan C7x'i çalıştırır (`src/araclar/edgeai_kullanici_alani.sh`).
+- **Değerlendirme:** sürekli kayıtta yanlış alarm, ikinci kartta kör ölçüm, canlı akışta uyarı süresi, şiddet bandına göre duyarlılık, güven aralıkları ve adım zamanlamasına duyarlılık.
+- **Canlı demo:** kartın canlı sensör akışı ile aynı akışın yapay deprem eklenmiş kopyası yan yana, ikisi de C7x'te.
+
+Başkalarından kullandıklarımız:
+
+- **STEAD veri seti** (Mousavi vd. 2019, CC BY 4.0): eğitim ve test depremleri.
+- **Yazılım:** TI'ın TIDL araçları ve ONNX Runtime ile derleme ve çalıştırma; eğitim için PyTorch.
+- **STA/LTA:** karşılaştırma için sismolojinin klasik tetikleyicisi, kendi uygulamamız (`src/kuzgun_sismo/sta_lta.py`).
+- **Şiddet tablosu:** ShakeMap'in tepe ivme-şiddet tablosu (Wald vd. 1999).
 
 ## Kullanılan yapay zekâ araçları
 

@@ -19,7 +19,23 @@ from .canli import Serit
 BOSLUK_SN = 0.1
 
 
-def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s_esik: float) -> dict:
+def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s_esik: float,
+               kaydirma: float = 0.0, canli_tohum: int | None = None) -> dict:
+    """Kaydı canlı demonun karar mantığıyla tarar.
+
+    kaydirma: ilk adımın kayıt başına göre ek gecikmesi (s).
+    canli_tohum: verilirse adımlar canlı demodaki gibi zamanlanır. Her adım, önceki adımdan 0.5 s sonra gelen
+    ilk IMU bloğuyla (okuma aralığı 50 ms) atılır ve pencere son örneğin anına hizalanır. Bu yüzden pencerenin
+    örneklere göre fazı adımdan adıma değişir. Tohum yoksa resmî tarama: sabit 0.5 s adım.
+    """
+    rng = np.random.default_rng(canli_tohum) if canli_tohum is not None else None
+
+    def sonraki_an(simdi: float) -> float | None:
+        if rng is None:
+            return simdi + adim
+        j = int(np.searchsorted(t, simdi + adim + rng.uniform(0.0, 0.05)))
+        return float(t[j]) if j < len(t) else None
+
     v = np.load(yol, allow_pickle=False)
     t, x = v["zaman_sn"].astype(np.float64), v["ivme_mg"].astype(np.float64)
     # Kayıt boşlukları (FIFO taşması): boşluğu içeren pencereler atlanır
@@ -27,13 +43,14 @@ def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s
     serit = Serit("1", "kayıt")
     gunluk: list = []
     p_maks = []
-    simdi = t[0] + ayarlar.PENCERE_SN
+    simdi = t[0] + ayarlar.PENCERE_SN + kaydirma
     bas_i = 0
+    taranan_s = 0.0
     bas = time.perf_counter()
-    while simdi <= t[-1]:
+    while simdi is not None and simdi <= t[-1]:
         pencere_bas = simdi - ayarlar.PENCERE_SN + 1 / ayarlar.ORNEKLEME_HZ
         if np.any((bosluklar > pencere_bas - 2) & (bosluklar <= simdi)):
-            simdi += adim
+            simdi = sonraki_an(simdi)
             continue
         while t[bas_i] < pencere_bas - 2:
             bas_i += 1
@@ -44,11 +61,16 @@ def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s
         o = onislem.softmax_siniflar(logit)
         p_maks.append(float(o[ayarlar.P_DALGASI].max()))
         serit.guncelle(o, pencere_bas, simdi, p_esik, s_esik, gunluk, None)
-        simdi += adim
-    sure_sa = len(p_maks) * adim / 3600      # yalnız taranan (boşluksuz) süre
+        yeni = sonraki_an(simdi)
+        taranan_s += (yeni - simdi) if yeni is not None else adim
+        simdi = yeni
+    # yalnız taranan (boşluksuz) süre
+    sure_sa = (len(p_maks) * adim if rng is None else taranan_s) / 3600
     p_maks = np.asarray(p_maks)
     return {
         "kayit": Path(yol).name,
+        "kaydirma_s": kaydirma,
+        "canli_tohum": canli_tohum,
         "taranan_dk": round(sure_sa * 60, 1),
         "pencere": int(len(p_maks)),
         "olay": len(serit.olaylar),

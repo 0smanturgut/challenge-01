@@ -46,19 +46,33 @@ def modeli_calistir(calistirici: Calistirici, ornekler, girdiler):
     return sonuclar
 
 
+def _say(sayac: metrik.FazSayaci, gercek, tahmin) -> tuple[bool, tuple[int, int, int]]:
+    """Pencereyi sayaca ekler; eşleşmeyi ve bu pencerenin (dp, yp, yn) katkısını döndürür (bootstrap için)."""
+    once = (sayac.dp, sayac.yp, sayac.yn)
+    eslesti = sayac.ekle(gercek, tahmin)
+    return eslesti, (sayac.dp - once[0], sayac.yp - once[1], sayac.yn - once[2])
+
+
 def faz_metrikleri(ornekler, sonuclar):
     p, s = metrik.FazSayaci(), metrik.FazSayaci()
     p_eslesme, pga, gurultu_alarm, gurultu_sayisi = [], [], 0, 0
+    p_pencere, s_pencere, uyari = [], [], []
     for ornek, (_, (p_sec, s_sec), *_rest) in zip(ornekler, sonuclar):
-        p_es = p.ekle(ornek.p_sn, p_sec.zaman_sn if p_sec else None)
-        s.ekle(ornek.s_sn, s_sec.zaman_sn if s_sec else None)
+        p_es, p_say = _say(p, ornek.p_sn, p_sec.zaman_sn if p_sec else None)
+        _, s_say = _say(s, ornek.s_sn, s_sec.zaman_sn if s_sec else None)
+        p_pencere.append(p_say)
+        s_pencere.append(s_say)
         if ornek.deprem and ornek.p_sn is not None:
             p_eslesme.append(p_es)
             pga.append(ornek.pga_mg)
+            # Uyarı süresi: doğru seçilen P'den gerçek S varışına kalan süre (pencere düzeyinde, üst sınır;
+            # canlı akışta buna P'den sonraki tespit gecikmesi eklenir)
+            if p_es and ornek.s_sn is not None:
+                uyari.append(ornek.s_sn - p_sec.zaman_sn)
         if not ornek.deprem:
             gurultu_sayisi += 1
             gurultu_alarm += int(p_sec is not None)
-    return p, s, p_eslesme, pga, gurultu_alarm, gurultu_sayisi
+    return p, s, p_eslesme, pga, gurultu_alarm, gurultu_sayisi, p_pencere, s_pencere, uyari
 
 
 def sayilari_dogrula(sozluk: dict) -> dict:
@@ -99,15 +113,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[kuzgun] TIDL oturumu açılamadı: {ana.tidl_hatasi}", file=sys.stderr)
 
     sonuclar = modeli_calistir(ana, ornekler, girdiler)
-    p, s, p_eslesme, pga, gurultu_alarm, gurultu_sayisi = faz_metrikleri(ornekler, sonuclar)
+    p, s, p_eslesme, pga, gurultu_alarm, gurultu_sayisi, p_pencere, s_pencere, uyari = \
+        faz_metrikleri(ornekler, sonuclar)
     model_ms = [r[2] for r in sonuclar]
     uctan_ms = [r[3] for r in sonuclar]
     c7x_ms = [r[4]["c7x_islem_ms"] for r in sonuclar if r[4].get("c7x_islem_ms")]
 
     # Temel yöntem: STA/LTA (CPU, sinyal işleme)
     sl = metrik.FazSayaci()
-    for ornek in ornekler:
-        sl.ekle(ornek.p_sn, sta_lta.p_secimi(ornek.ivme_mg))
+    sl_pencere = [_say(sl, ornek.p_sn, sta_lta.p_secimi(ornek.ivme_mg))[1] for ornek in ornekler]
 
     ek = {
         "p_kesinlik": p.kesinlik,
@@ -127,11 +141,27 @@ def main(argv: list[str] | None = None) -> int:
         "tidl_aktif": int(ana.tidl_aktif),
         "c7x_altgraf_sayisi": altgraf_sayisi(args.artifacts) if ana.tidl_aktif else 0,
         **metrik.pga_duyarliliklari(pga, p_eslesme),
+        **metrik.mmi_duyarliliklari(pga, p_eslesme),
     }
+    if uyari:
+        ek.update({
+            "uyari_suresi_medyan_s": float(np.median(uyari)),
+            "uyari_suresi_p10_s": _yuzdelik(uyari, 10),
+            "uyari_suresi_p90_s": _yuzdelik(uyari, 90),
+            "uyari_suresi_ornek": len(uyari),
+        })
+    # %95 güven aralıkları: pencereler yeniden örneklenir; STA/LTA farkı aynı örneklemlerde (eşli) hesaplanır
+    ga_p = metrik.bootstrap_f1(p_pencere, sl_pencere)
+    ga_s = metrik.bootstrap_f1(s_pencere)
+    ek.update({
+        "p_f1_ga95_alt": ga_p["alt"], "p_f1_ga95_ust": ga_p["ust"],
+        "p_f1_sta_lta_farki_ga95_alt": ga_p["fark_alt"], "p_f1_sta_lta_farki_ga95_ust": ga_p["fark_ust"],
+        "s_f1_ga95_alt": ga_s["alt"], "s_f1_ga95_ust": ga_s["ust"],
+    })
     if c7x_ms:
         ek["c7x_islem_ort_ms"] = float(np.mean(c7x_ms))
 
-    # Kesintisiz kart kaydı (test-seti/surekli/*.npz): canlı demonun mantığıyla saatlik yanlış alarm
+    # Sürekli kart kaydı (test-seti/surekli/*.npz): canlı demonun mantığıyla saatlik yanlış alarm
     surekli = sorted((Path(args.test_seti) / "surekli").glob("*.npz"))
     if surekli:
         taramalar = [kayit_tara(str(yol), ana, 0.5, ayarlar.P_ESIK, ayarlar.S_ESIK) for yol in surekli]
@@ -140,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
         ek["surekli_kayit_dk"] = dakika
         ek["surekli_yanlis_alarm_sayisi"] = olay
         ek["surekli_yanlis_alarm_saat"] = olay / (dakika / 60) if dakika else 0.0
-        print(f"[kuzgun] kesintisiz kayıt: {dakika:.1f} dk, {olay} yanlış alarm "
+        print(f"[kuzgun] sürekli kayıt: {dakika:.1f} dk, {olay} yanlış alarm "
               f"(saatte {ek['surekli_yanlis_alarm_saat']:.2f})", file=sys.stderr)
 
     if args.cpu_karsilastirma and ana.tidl_aktif:
