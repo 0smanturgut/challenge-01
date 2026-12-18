@@ -39,7 +39,7 @@ Eğitim verisi bu klasöre konmaz.
 - **Ezber dersi:** ilk eğitimde gürültü olarak 20 dakikalık tek bir kayıt kullanıldı ve geliştirme kümesi de aynı kayıttan üretildi. Model bu kaydı ezberledi:
   - geliştirme kümesinde saatte 0 yanlış alarm gösterdi;
   - görmediği gürültüde pencerelerin %40'ında alarm verdi;
-  - kesintisiz kayıtta (`surekli_alarm.py`) saatte ~56 yanlış alarm verdi.
+  - teslimdeki test setinde P F1 0.708; gürültü pencerelerinde saatte 55, oturum B'nin kesintisiz kaydında (sabit 0.5 s adımlı tarama) saatte 73 yanlış alarm verdi (`docs/model1_test_sonuc.json`: `yanlis_alarm_saat`, `surekli_yanlis_alarm_saat`).
 
   Faz karıştırma ve ayrık geliştirme gürültüsü bu yüzden eklendi.
 - **Yanıltıcı örnekler:** pencerelerin %20'sine kısa, güçlü, 8-24 Hz'lik darbe eklenir (kapı çarpması benzeri).

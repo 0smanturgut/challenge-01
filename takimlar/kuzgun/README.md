@@ -20,10 +20,11 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 | P F1 0.838, C7x 2.37 ms, CPU'ya göre 8.5 kat | `docs/kart_olcumu_20261218/sonuc.json` ve `durum.json` (resmî araç, commit `b7c0177`, commit dışı değişiklik yok) |
 | Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261218/calistirma.log` |
 | C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`), `docs/kart_olcumu_20261218/tahminler.csv`, `training/README.md` "Nicemleme" |
-| Kör ölçüm, ikinci kart: 162 dakikada 1 yanlış alarm | `docs/kor_olcum_20261218.json`, `training/surekli_alarm.py` |
+| Kör ölçüm, ikinci kart: 162 dakikada 1 yanlış alarm | `docs/kor_olcum_20261218.json`, `training/surekli_alarm.py`; ham kayıtlar ve SHA-256: `docs/kayitlar/` |
 | Yanlış alarmın adım zamanlamasına bağlılığı, ızgara başlangıcına göre ortalama | `docs/zamanlama_duyarliligi_20261218.json`, `docs/canli_zamanlama_20261218.json` |
 | Canlı uyarı süresi ve şiddete göre alarm oranı | `docs/akis_uyari_20261218.json`, `training/akis_uyari.py` |
 | Test verisi eğitimde kullanılmadı | `test-seti/README.md` (olaylar `source_id`'ye göre ayrık, ayrı gürültü oturumu), `training/README.md` |
+| Teslimdeki modelin eğitimi (30 dönem, en iyi dönem 24) | `docs/egitim_model2/` (günlük, özet, eşik taraması; ONNX SHA-256 eşleşmesi) |
 
 **Jüri için: ölçümü tekrarlama ve C7x'i doğrulama**
 
@@ -258,7 +259,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Kayıt 66.7 dakika ama kayıt aracının eski sürümü yüzünden 5 kısa boşluk içeriyor (toplam 11.7 s). İlk 30 saniye ve boşluğa denk gelen pencereler atlandığı için 63.5 dakika taranıyor.
   - Bu ölçümdeki 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
   - Bu 0, adım ızgarasının başlangıcına da bağlı. 10 farklı başlangıcın ortalaması saatte 0.47 (aşağıda).
-- **İlk model:** ezberleyen ilk model aynı test setinde P F1 0.708 ve saatte 73 yanlış alarm verdi.
+- **İlk model:** ezberleyen ilk model aynı test setinde P F1 0.708 ve kesintisiz kayıtta saatte 73 yanlış alarm verdi (`docs/model1_test_sonuc.json`).
 - **Canlı akışta S tahmini:**
   - Model, P'nin kodasındaki güçlü bir ikincil fazı da yaklaşık 0.6 olasılıkla S sayabiliyor; gerçek S'ye 0.9 civarı veriyor.
   - Pencere bazlı ölçüm en yüksek olasılıklı S'yi seçtiği için bundan etkilenmez. Canlı akış ise eşiği ilk aşan S'ye kilitleniyordu.
