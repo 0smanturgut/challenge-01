@@ -34,7 +34,8 @@ def uret(args) -> int:
     import karisim
 
     dev = karisim.DepremHavuzu(str(Path(args.veri) / f"stead_{args.bolum}.npz"))
-    gurultu = karisim.GurultuHavuzu(args.gurultu, (0.0, 1.0))
+    a, b = (float(v) for v in args.gurultu_bolum.split(":"))
+    gurultu = karisim.GurultuHavuzu(args.gurultu, (a, b))
     ayar = argparse.Namespace(deprem_orani=0.6, darbe_orani=0.2, pga_alt=args.pga_alt, pga_ust=400.0, faz_orani=0.0,
                               gurultu_kazanc_ust=2.5)
     girdiler, bilgiler, _ = egit.sabit_kume(egit.PencereUretici(dev, gurultu, ayar), args.adet, args.tohum)
@@ -107,6 +108,7 @@ def main() -> int:
     u.add_argument("--veri", required=True)
     u.add_argument("--gurultu", nargs="*", default=[])
     u.add_argument("--adet", type=int, default=600)
+    u.add_argument("--gurultu-bolum", default="0:1", help="her gürültü kaydının kullanılacak kesri (ör. 0.8:1)")
     u.add_argument("--bolum", choices=("dev", "train"), default="dev",
                    help="STEAD bölümü: ölçüm için dev; TIDL kalibrasyon havuzu için train (ölçümle olay paylaşmasın)")
     u.add_argument("--pga-alt", type=float, default=5.0, help="test setiyle aynı alt sınır")

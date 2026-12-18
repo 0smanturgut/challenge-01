@@ -4,9 +4,10 @@ T3 Gemstone O1'in kart üstü ICM-20948 ivmeölçerinden gelen titreşimde depre
 anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz SismoNet-Lite modeliyle gerçek zamanlı bulur.
 
 > **Durum (18.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü.
-> - P F1 0.836.
-> - Model gecikmesi 2.36 ms; A53 CPU'ya göre 8.3 kat hızlı.
+> - P F1 0.838; C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
+> - Model gecikmesi 2.37 ms; A53 CPU'ya göre 8.5 kat hızlı.
 > - Kesintisiz 63.5 dakikalık gerçek kart gürültüsünde 0 yanlış alarm.
+> - Modelin hiç görmediği ikinci bir kartın 74.5 dakikalık gürültüsünde de 0 yanlış alarm.
 >
 > Ayrıntı: [Sonuçlar](#sonuçlar).
 
@@ -117,26 +118,31 @@ cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
 ## Sonuçlar
 
 Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifacts/`), eşik 0.5 (geliştirme kümesinde seçildi).
-Ölçüm kartta (uzaktan erişim kartı o1-03, 18.12.2026) resmî `olcum/calistir.py` ile yapıldı. Araç, `degerlendir.sh`'ı ağ bağlantısı kapalıyken çalıştırdı.
-Çıktılar `docs/kart_olcumu_20261218/` altında: `sonuc.json`, `durum.json`, `calistirma.log`, `tahminler.csv`.
+Ölçüm kartta (uzaktan erişim kartı o1-03, 18.12.2026 10:10) resmî `olcum/calistir.py` ile, commit `b7c0177` üzerinde ve commit dışı değişiklik olmadan yapıldı. Araç, `degerlendir.sh`'ı ağ bağlantısı kapalıyken çalıştırdı.
+Çıktılar `docs/kart_olcumu_20261218/` altında: `sonuc.json`, `durum.json`, `calistirma.log`, `tahminler.csv`, `ozet.csv`. Kart üzerindeki ev klasörü yolu `~` ile değiştirildi.
 
 | | KUZGUN-SİSMO, C7x | aynı model, A53 CPU | STA/LTA (aynı test seti) |
 |---|---|---|---|
-| **P dalgası F1 (±0.5 s)** | **0.836** | 0.838 | 0.561 |
-| P kesinlik / duyarlılık | 0.907 / 0.775 | 0.912 / 0.775 | 0.552 / 0.571 |
-| P varış zamanı ortalama hatası | 0.071 s | 0.070 s | — |
-| S dalgası F1 / ortalama hata | 0.897 / 0.096 s | 0.915 / 0.090 s | yöntem S seçmez |
-| P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.89 / 0.89 | 0.57 / 0.88 / 0.91 | — |
+| **P dalgası F1 (±0.5 s)** | **0.838** | 0.838 | 0.561 |
+| P kesinlik / duyarlılık | 0.912 / 0.775 | 0.912 / 0.775 | 0.552 / 0.571 |
+| P varış zamanı ortalama hatası | 0.070 s | 0.070 s | — |
+| S dalgası F1 / ortalama hata | 0.915 / 0.090 s | 0.915 / 0.090 s | yöntem S seçmez |
+| P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.88 / 0.91 | 0.57 / 0.88 / 0.91 | — |
 | Yanlış alarm, 128 gürültü ve darbe penceresi | 1 pencere (saatte 0.94) | 1 pencere | — |
 | **Yanlış alarm, 63.5 dk kesintisiz kayıt** | **0** | 0 | — |
 
 | Hız (kartta) | C7x/MMA | A53 CPU |
 |---|---|---|
-| **Model gecikmesi ortalama / p95** | **2.36 / 2.45 ms** | 19.64 / 20.53 ms |
+| **Model gecikmesi ortalama / p95** | **2.37 / 2.46 ms** | 20.08 / 20.83 ms |
 | TI'ın ölçtüğü C7x işlem süresi | 1.40 ms | — |
-| Uçtan uca (ön işleme + model + karar) ortalama / p95 | 7.26 / 7.47 ms | — |
-| FPS (uçtan uca, pencere/s) | 137.8 | — |
-| Hız kazancı (model) | **8.3×** | 1× |
+| Uçtan uca (ön işleme + model + karar) ortalama / p95 | 7.31 / 7.56 ms | — |
+| FPS (uçtan uca, pencere/s) | 136.8 | — |
+| Hız kazancı (model) | **8.5×** | 1× |
+
+**İkinci kart (test setinin dışında, ek ölçüm):**
+- **Veri:** oturum C, uzaktan erişim kartı o1-03'te kesintisiz kaydedildi: 75 dakika, 466.105 örnek, taşma ve boşluk yok.
+- **Neden önemli:** model bu kartın hiçbir verisini görmedi. Kart, test setinin kaydedildiği o1-01'den farklı açıyla duruyor (x ekseninde -77 mg; o1-01'de -17 mg).
+- **Sonuç:** canlı demonun karar mantığıyla 0.5 s adımla tarandı (`training/surekli_alarm.py`); 74.5 dakikada **0 yanlış alarm**, P olasılığı %99'luk değeri 0.33.
 
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
 - **Kesintisiz kayıt:** canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı. Bu ölçümde 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
@@ -151,15 +157,20 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 **Hızlandırıcı:**
 
 - **Derleme:** TIDL derlemesinde ağın 39 düğümünün tamamı tek alt grafa, yani C7x/MMA'ya düştü (`model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`).
-- **Nicemleme etkisi:** TIDL x86 öykünmesinde, aynı 600 geliştirme penceresinde ölçüldü (`training/tidl_dogruluk.py`):
+- **Nicemleme etkisi:** aynı 600 geliştirme penceresinde, kartın gerçek C7x'inde ölçüldü (`training/tidl_dogruluk.py`). x86 öykünmesi aynı derlemede birebir aynı sonucu veriyor.
 
-  | | P F1 | S F1 | Gürültü penceresinde alarm |
-  |---|---|---|---|
-  | CPU, float | 0.824 | 0.901 | 0 / 230 |
-  | **TIDL 16 bit (repoda)** | **0.818** | **0.865** | 0 / 230 |
-  | TIDL 8 bit | 0.800 | 0.837 | 0 / 230 |
+  | | P F1 | S F1 | olasılık farkı %99 | Gürültü penceresinde alarm |
+  |---|---|---|---|---|
+  | CPU, float | 0.824 | 0.901 | — | 0 / 230 |
+  | **C7x, 16 bit (repoda)** | **0.824** | **0.901** | **0.034** | 0 / 230 |
+  | C7x, 8 bit | 0.818 | 0.892 | 0.17 | 1 / 230 |
+  | C7x, 16 bit, önceki kalibrasyon | 0.818 | 0.865 | 0.77 | 0 / 230 |
 
-  Kartta da benzer tablo var: C7x'te P F1 0.836, CPU'da 0.838. Bazı büyük genlikli pencerelerde 16 bitte de belirgin bir olasılık farkı kalıyor (en büyük 0.94); inceleme `training/README.md`'de.
+  - **Önceki kalibrasyondaki sorun:** büyük genlikli (> 150 mg) pencerelerde C7x CPU'dan ayrışıyordu.
+  - **Neden:** kalibrasyon kareleri tüm genlik aralığına yayıldığında, büyük girdiler için aktivasyon aralığı dar kalıyordu.
+  - **Düzeltme:** en yüksek genlikli 50 eğitim penceresiyle kalibre edilince C7x çıktısı CPU ile örtüştü.
+  - **Elenen açıklama:** derleyicinin "sınırlı doğrulama" uyarısı verdiği adım 2×2 evrişimler de sınandı; neden onlar değilmiş.
+  - Ayrıntı: `training/README.md`, "Nicemleme".
 - **Ölçüm ortamı:**
   - **Kartlardaki durum:** Denediğimiz iki uzaktan erişim kartında (o1-01, o1-03) `t3-gem-o1-edgeai` ve bağımlılıkları kurulu değildi; `/opt/t3-edgeai-env` dosyası da yoktu. C7x'ler ise Edge AI yazılımıyla (`vision_apps_eaik`) çalışıyordu.
   - **Yöntem:** Sisteme paket kurmadan, T3'ün apt deposundaki resmî paketleri `apt-get download` ile indirdik ve home klasörüne açtık: `arm-tidl-j722s`, `libti-vision-apps-j722s`, `t3-onnxruntime`, `ti-rpmsg-char` ve `t3-gem-o1-edgeai` içindeki `onnxruntime_tidl` tekerleği. Root gerekmez. Paket listesi de ayrı bir klasöre indirilir; sistemin apt durumu, imaj ve overlay değişmez. Betik 18.12.2026'da o1-03'te boş bir klasöre baştan kuruldu ve C7x'te doğrulandı.
@@ -172,12 +183,24 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 
 ## Demo videosu
 
-Bağlantı çekimden sonra eklenecek. Plan: 60-90 saniyelik kesintisiz uzaktan erişim ekran kaydı. Ekranda:
+Bağlantı çekimden sonra eklenecek. Video, uzaktan erişim kartının terminalinde tek komutun kesintisiz ekran kaydıdır (~70 s):
 
-- kartın canlı, değiştirilmemiş IMU akışı ve modelin gürültü kararları;
-- aynı canlı akışın, üzerine kayıtlı bir STEAD depreminin eklendiği, açıkça "yapay veri" olarak
-  etiketlenmiş kopyası ve modelin bu kopyada P/S'yi yakalaması;
-- C7x gecikmesi.
+```bash
+bash src/araclar/demo.sh
+```
+
+Ekranda sırasıyla görünenler:
+
+1. **Giriş:** kart modeli (`/proc/device-tree/model`), saat, sensör ve modelin C7x'te çalıştığı.
+2. **Pencere doluyor (30 s):** kart üstü ICM-20948'den gelen canlı ivme değerleri.
+3. **Model çalışıyor:** her 0.5 s'de iki şerit C7x'teki modelden geçer.
+   - **[1] Canlı akışın kendisi:** hiç değiştirilmez; modelin gerçek ortamda "sessiz" kararı.
+   - **[2] Aynı akışın kopyası:** 40. saniyede üzerine kayıtlı bir STEAD test depremi (#939210, 60 mg) eklenir. Ekranda "YAPAY VERİ" diye etiketlidir.
+   - Model kopyada P'yi ve S'yi yakalar; olay günlüğü gecikmeyi ve gerçek varış anına göre hatayı yazar.
+   - Başlıkta her adımın C7x çıkarım süresi görünür.
+4. **Kapanış:** `olcum/calistir.py` ile alınan son resmî ölçümün özeti.
+
+18.12.2026'da o1-03'te yapılan prova: P 40.8 s'de, gerçek P'ye göre +0.03 s hatayla; S 50.0 s'de, -0.09 s hatayla yakalandı. P alarmı S'den 8.5 s önce verildi. Çıkarım 2.42 ms, canlı şeritte yanlış alarm yok.
 
 Yöntem, forumda sorulan soruya verilen yanıtla uyumludur (community.t3gemstone.org, konu 1090).
 
