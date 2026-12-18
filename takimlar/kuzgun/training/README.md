@@ -153,6 +153,28 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - **Repoda model 2 kaldı.** Asıl test seti ilk kartın gürültüsüyle (oturum B) kuruldu. Seçim yalnız geliştirme kümeleriyle yapıldı; model 3 test setinde çalıştırılmadı.
 - **Final için:** daha çok kartın gürültüsü ve kartlar arası ölçek farkına (sensör eğimi; z ekseninin standart sapması C'de 4.0 mg, A'da 1.6 mg) karşı veri artırma.
 
+## Planlanan deney: kaydırmaya dayanıklı model (kabul ölçütü deneyden önce yazıldı, 18.12.2026)
+
+**Amaç:** girdi bir örnek kayınca P olasılığının değişmesini azaltmak (README, "Adım zamanlamasına duyarlılık").
+
+**Adaylar** (tarif, veri, dönem sayısı ve 0.5 eşiği model 2 ile aynı):
+1. Her 2 adımlı evrişimden önce sabit [1, 2, 1]/4 alçak geçiren süzgeç (blur-pool). Derinlemesine evrişimdir; TIDL'ın desteklediği bir katman.
+2. Eğitimde tutarlılık kaybı: aynı pencerenin bir örnek kaydırılmış kopyasıyla çıktı farkı cezalandırılır.
+
+**Seçimde kullanılan veri:** yalnız A tabanlı 600 pencerelik geliştirme kümesi (nicemleme ölçümündeki küme) ve A kaydı. B, C, D ve E yalnız raporlama içindir; seçimde kullanılmaz.
+
+**Kabul ölçütleri** (hepsi gerekli):
+1. Geliştirme kümesinde P F1 en az 0.814 ve S F1 en az 0.891. Model 2: 0.824 / 0.901; en fazla 0.01 kayıp.
+2. Hizalama tutarlılığı, geliştirme kümesinin gürültü pencerelerinde, 8 kaydırmayla (0-7 örnek):
+   - pencere başına en büyük P olasılığının kaydırmalar arasındaki farkının medyanı, model 2'ye göre en az %50 küçük;
+   - en az bir kaydırmada 0.5'i aşan gürültü penceresi sayısı, model 2'den fazla değil.
+3. A kaydında 10 başlangıçlı sürekli taramada yanlış alarm, model 2'den fazla değil.
+4. TIDL: ağ tek alt graf olarak C7x'te; C7x ile CPU arasındaki P F1 farkı en fazla 0.01; kartta model gecikmesi en fazla 3.5 ms.
+
+**Karar son saati:** 19.12.2026 22:00.
+- Ölçütler sağlanmazsa model 2 kalır; deney "denendi, alınmadı" diye buraya yazılır.
+- Sağlanırsa 20.12.2026'da resmî ölçüm yenilenir. B, C, D ve E sonuçları, iyi ya da kötü, iki model için de raporlanır.
+
 ## Derleme sorunlarında yedek yollar
 
 | Belirti | Yapılacak |
