@@ -387,7 +387,7 @@ Takım kodu kartta ve RunPod'da çalıştırıp doğruladı.
 
 - **Takım:** Kuzgun
 - **Takım Kaptanı:** 0smanturgut
-- **Üyeler:** 0smanturgut ve ikinci üye (GitHub kullanıcı adı eklenecek)
+- **Üyeler:** 0smanturgut, thelifgenc
 - **Danışman:** yok
 - **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
