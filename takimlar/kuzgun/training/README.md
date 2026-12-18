@@ -164,7 +164,9 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 **Seçimde kullanılan veri:** yalnız A tabanlı 600 pencerelik geliştirme kümesi (nicemleme ölçümündeki küme) ve A kaydı. B, C, D ve E yalnız raporlama içindir; seçimde kullanılmaz.
 
 **Kabul ölçütleri** (hepsi gerekli):
-1. Geliştirme kümesinde P F1 en az 0.814 ve S F1 en az 0.891. Model 2: 0.824 / 0.901; en fazla 0.01 kayıp.
+1. Geliştirme kümesinde P F1 en az 0.814 ve S F1 en az 0.891.
+   - Bu eşikler, model 2'nin aynı A tabanlı geliştirme kümesindeki değerlerinden (0.824 / 0.901, yukarıdaki "Nicemleme" tablosu) 0.01 düşülerek bulundu.
+   - Test setindeki sayılarla (0.838 / 0.915) ilgisi yok.
 2. Hizalama tutarlılığı, geliştirme kümesinin gürültü pencerelerinde, 8 kaydırmayla (0-7 örnek):
    - pencere başına en büyük P olasılığının kaydırmalar arasındaki farkının medyanı, model 2'ye göre en az %50 küçük;
    - en az bir kaydırmada 0.5'i aşan gürültü penceresi sayısı, model 2'den fazla değil.
