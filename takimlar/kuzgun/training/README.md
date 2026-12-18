@@ -220,6 +220,8 @@ gerçek ivmeölçer (kuvvetli yer hareketi, kanal kodu HN) dalga biçiminde de �
 **Raporlama:** sonuç ne olursa olsun ana README'ye yazılır; teslimdeki test setiyle (0.838) yan yana.
 Bu sınamanın sonucuna göre model, eşik ya da kural değiştirilmez.
 
+**Sonuç (18.12.2026 20:25):** model 2'nin P F1'i 0.771 (teslimdeki test setinde 0.838), S F1'i 0.834, STA/LTA'nınki 0.456. Gürültü ve darbe pencerelerinde alarm yok. Ayrıntı ve tablo: ana README, "Gerçek ivmeölçer kayıtlarıyla ek sınama"; ham sonuç `docs/hn_sinama_20261218.json`.
+
 ## Derleme sorunlarında yedek yollar
 
 | Belirti | Yapılacak |

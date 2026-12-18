@@ -253,6 +253,32 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi. Taramalar CPU'da yapıldı.
 - **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
+**Gerçek ivmeölçer kayıtlarıyla ek sınama (test setinin dışında; plan sonuçlardan önce yazıldı):**
+- **Neden:** test setindeki depremler hız ölçer kayıtlarının türeviyle ivmeye çevriliyor. Kartın sensörü ise ivmeölçer. Bu sınama, modelin gerçek ivmeölçer dalgasında da çalışıp çalışmadığını gösteriyor.
+- **Veri:**
+  - STEAD'deki HN (ivmeölçer) kayıtlarının hepsi gürültü kaydı; deprem içeren HN kaydı yok.
+  - Bu yüzden plandaki ikinci seçenek kullanıldı: İtalya'nın INSTANCE veri setinden (Michelini vd. 2021, doi:10.13127/INSTANCE, CC BY 4.0) 240 farklı depremin HN kaydı.
+  - Model INSTANCE'ı hiç görmedi. Havuzdaki depremlerin büyüklüğü 0.5-5.9, uzaklığı 2-117 km.
+- **Kurulum:**
+  - Teslimdeki test setinin tarifi kullanıldı: oturum B gürültüsü, tepe ivme 5-400 mg, 240 deprem + 96 gürültü + 32 darbe. Tek fark, kayıt zaten ivme olduğu için türev alınmaması.
+  - Model ve eşikler değişmedi; ölçüm CPU'da yapıldı.
+
+  | | Teslimdeki test seti | Gerçek ivmeölçer (INSTANCE HN) |
+  |---|---|---|
+  | P F1 (%95 güven aralığı) | 0.838 (0.794-0.880) | 0.771 (0.719-0.824) |
+  | STA/LTA P F1 | 0.561 | 0.456 |
+  | S F1 | 0.915 | 0.834 |
+  | P varış zamanı ortalama hatası | 0.070 s | 0.102 s |
+  | P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.88 / 0.91 | 0.51 / 0.84 / 0.89 |
+  | Yanlış alarm, 128 gürültü ve darbe penceresi | 1 | 0 |
+
+- **Sonuç:**
+  - Model gerçek ivmeölçer dalgasında da çalışıyor ve STA/LTA'yı açık farkla geçiyor: fark 0.25-0.38 (%95 güven aralığı).
+  - Buna karşın P F1 6.7 puan, S F1 8.1 puan düşük.
+  - Fark yalnız sensör türünden gelmeyebilir: INSTANCE İtalya kayıtları, STEAD ise dünyanın birçok bölgesinden. Bölge ve istasyon farkı da etkiler.
+- **Final için:** eğitim verisine gerçek ivmeölçer kayıtları eklemek ilk iş.
+- **Yeniden üretmek:** komutlar ve ham sonuç `docs/hn_sinama_20261218.json` içinde. Araç: `training/instance_hn.py`. Seçilen kayıtlar SeisBench'in INSTANCE kopyasından HTTP aralık okumasıyla alınır; 167 GB'lık dosyanın tamamı indirilmez.
+
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
 - **Oturum B'nin sürekli kaydı:**
   - Canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı.
