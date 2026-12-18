@@ -69,6 +69,13 @@ echo "KUZGUN-SİSMO canlı demo hazır. Ekran kaydını başlatıp Enter'a bası
 read -r _
 printf '\033[H\033[2J'
 model=$( { tr -d '\0' < /proc/device-tree/model; } 2>/dev/null || echo "bilinmiyor")
+kart=$(hostname)
+# Modelin eğitim gürültüsü yalnız o1-01'in 17.12.2026 oturum A kaydı (training/README.md)
+if [ "$kart" = o1-01 ]; then
+    bu_kart="bu kartın eğitimde kullanılan kaydı 17.12.2026 tarihli; şu anki akış yeni"
+else
+    bu_kart="bu kartın ($kart) hiçbir verisi eğitimde kullanılmadı"
+fi
 cat <<BILGI
 KUZGUN-SİSMO  ·  depremde P ve S dalgalarını kart üstünde yakalama
 
@@ -77,9 +84,15 @@ KUZGUN-SİSMO  ·  depremde P ve S dalgalarını kart üstünde yakalama
   Sensör   : kartın kendi ICM-20948 ivmeölçeri; kartın durduğu ortamın gerçek titreşimi
   Model    : SismoNet-Lite (199 bin parametre), TIDL ile C7x/MMA'da
 
+  Veri ayrımı: test verisi eğitimde kullanılmadı, demo verisini model hiç görmedi
+    Eğitim   : STEAD eğitim bölümü + o1-01 kartının gürültü kaydı (oturum A, 17.12.2026)
+    Test seti: STEAD test olayları (deprem kimliğine göre ayrık) + ayrı gürültü kaydı (oturum B)
+    Bu demo  : kartın şu anki canlı akışı; $bu_kart
+               + kopyaya eklenen STEAD test olayı #939210 (test setinde de yok)
+
 Program başlıyor...
 BILGI
-sleep 4
+sleep "${GIRIS_SN:-8}"
 
 # TIDL kitaplığının açılış ve kapanış günlükleri ekranı kaydırmasın (alt graf satırı kalır)
 "${CALISTIR[@]}" "${CANLI[@]}" | grep --line-buffered -v -E '^(APP:|REMOTE_SERVICE:|[0-9]+\.[0-9]+ s: |libtidl_onnxrt_EP)' || true
@@ -93,7 +106,8 @@ yol = Path(sys.argv[1]); s = json.loads(yol.read_text()); e = s["ek_metrikler"]
 zaman = yol.parents[2].name
 print(f"\nSon resmî ölçüm (olcum/calistir.py, {zaman[6:8]}.{zaman[4:6]}.{zaman[:4]} {zaman[9:11]}:{zaman[11:13]}, "
       f"{s['ornek_sayisi']} test örneği):")
-print(f"  P dalgası F1 {s['metrik_degeri']:.3f}   S dalgası F1 {e['s_f1']:.3f}   (STA/LTA P F1 {e['sta_lta_p_f1']:.3f})")
+print(f"  P dalgası F1 {s['metrik_degeri']:.3f} (aynı model CPU'da {e['cpu_p_f1']:.3f})   S dalgası F1 {e['s_f1']:.3f}   "
+      f"(STA/LTA P F1 {e['sta_lta_p_f1']:.3f})")
 print(f"  Model gecikmesi: C7x {s['gecikme_ort_ms']:.2f} ms, CPU {e['cpu_gecikme_ort_ms']:.2f} ms "
       f"({e['hizlanma_kat']:.1f} kat hızlı)   TIDL etkin: {'evet' if e['tidl_aktif'] else 'hayır'}")
 print(f"  Kesintisiz {e['surekli_kayit_dk']:.1f} dakikalık kart gürültüsünde yanlış alarm: "

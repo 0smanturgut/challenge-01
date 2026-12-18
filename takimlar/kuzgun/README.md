@@ -207,6 +207,10 @@ bash src/araclar/demo.sh
 Ekranda sırasıyla görünenler:
 
 1. **Giriş:** kart modeli (`/proc/device-tree/model`), saat, sensör ve modelin C7x'te çalıştığı.
+   - **Veri ayrımı:** eğitim, test seti ve demo verisinin kaynakları. Şartnamenin istediği gibi, test verisinin eğitimde avantaj sağlamadığını gösterir:
+     - eğitim: STEAD eğitim bölümü ve oturum A;
+     - test seti: STEAD test olayları ve oturum B;
+     - demo: kartın canlı akışı ve test setinde de olmayan bir STEAD test olayı.
 2. **Pencere doluyor (30 s):** kart üstü ICM-20948'den gelen canlı ivme değerleri.
 3. **Model çalışıyor:** her 0.5 s'de iki şerit C7x'teki modelden geçer.
    - **[1] Canlı akışın kendisi:** hiç değiştirilmez; modelin gerçek ortamda "sessiz" kararı.
