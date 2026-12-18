@@ -1,6 +1,6 @@
 {
   "tidl_tools_path": "/workspace/edgeai-tidl-tools/tools/AM67A/tidl_tools",
-  "artifacts_folder": "/workspace/egitim/tam2/artifacts16",
+  "artifacts_folder": "/workspace/s12/artifacts_t16",
   "tensor_bits": 16,
   "debug_level": 1,
   "accuracy_level": 1,

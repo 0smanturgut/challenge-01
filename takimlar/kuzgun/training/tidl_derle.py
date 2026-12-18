@@ -30,17 +30,28 @@ KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KOK / "src"))
 
 
-def kalibrasyon_girdileri(yol: str | None, adet: int) -> np.ndarray:
+def kalibrasyon_girdileri(yol: str | None, adet: int, secim: str = "tepe") -> np.ndarray:
+    """Kalibrasyon kareleri. secim="tepe": havuzun en yüksek genlikli `adet` penceresi.
+
+    18.12.2026 ölçümü (600 geliştirme penceresi, kartın gerçek C7x'i, 16 bit): tüm genlik aralığına yayılmış
+    karelerle kalibre edilen model büyük genlikli pencerelerde CPU'dan belirgin ayrışıyordu (olasılık farkı %99'luk
+    değeri 0.77, S F1 0.865 / CPU 0.901). En yüksek genlikli karelerle kalibre edilince fark 0.03'e indi, P ve S F1
+    CPU ile aynı çıktı. Aktivasyon aralığı büyük girdiler için dar kalıyordu; 16 bitte geniş aralık küçük
+    değerlerin hassasiyetini ölçülebilir biçimde bozmadı (gürültü alarmı 0/230, P F1 değişmedi).
+    """
     if yol:
         veri = np.load(yol).astype(np.float32)
         if veri.ndim == 3:            # (N, 3000, 3) mg -> ön işleme
             from kuzgun_sismo import onislem
             veri = np.stack([onislem.model_girdisi(x) for x in veri])
         veri = veri.reshape(-1, 1, 3, 1, 3000)
-        if len(veri) > adet:          # küçükten büyüğe tüm genlik aralığı (karisim.genlige_gore_sec)
+        if len(veri) > adet:
             tepe = np.abs(veri).reshape(len(veri), -1).max(axis=1)
             sira = np.argsort(tepe)
-            veri = veri[sira[np.unique(np.round(np.linspace(0, len(sira) - 1, adet)).astype(int))]]
+            if secim == "tepe":
+                veri = veri[sira[-adet:]]
+            else:                     # "katmanli": küçükten büyüğe tüm genlik aralığı (karisim.genlige_gore_sec)
+                veri = veri[sira[np.unique(np.round(np.linspace(0, len(sira) - 1, adet)).astype(int))]]
         return veri
     # Kalibrasyon dosyası yoksa sentetik pencereler (yalnızca derleme denemesi için)
     sys.path.insert(0, str(KOK / "training"))
@@ -62,7 +73,7 @@ def derle(args) -> None:
     artifacts = Path(args.artifacts).resolve()
     shutil.rmtree(artifacts, ignore_errors=True)
     artifacts.mkdir(parents=True)
-    girdiler = kalibrasyon_girdileri(args.kalibrasyon, args.kare)
+    girdiler = kalibrasyon_girdileri(args.kalibrasyon, args.kare, args.secim)
     kare = len(girdiler)
 
     secenekler = {
@@ -153,6 +164,8 @@ def main() -> int:
     ap.add_argument("--kalibrasyon", help="(N,1,3,1,3000) model girdisi ya da (N,3000,3) mg ivme .npy; N > --kare "
                     "ise tepe genliğe göre katmanlı seçilir (en büyük genlik dahil)")
     ap.add_argument("--kare", type=int, default=50, help="calibration_frames")
+    ap.add_argument("--secim", choices=("tepe", "katmanli"), default="tepe",
+                    help="havuz --kare'den büyükse: en yüksek genlikliler (tepe) ya da genliğe göre katmanlı")
     ap.add_argument("--iterasyon", type=int, default=5, help="calibration_iterations")
     ap.add_argument("--bit", type=int, default=8, choices=(8, 16))
     ap.add_argument("--olcek-turu", type=int, default=0, choices=(0, 1, 4),

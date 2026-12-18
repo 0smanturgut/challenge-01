@@ -33,7 +33,7 @@ def uret(args) -> int:
     import egit
     import karisim
 
-    dev = karisim.DepremHavuzu(str(Path(args.veri) / "stead_dev.npz"))
+    dev = karisim.DepremHavuzu(str(Path(args.veri) / f"stead_{args.bolum}.npz"))
     gurultu = karisim.GurultuHavuzu(args.gurultu, (0.0, 1.0))
     ayar = argparse.Namespace(deprem_orani=0.6, darbe_orani=0.2, pga_alt=args.pga_alt, pga_ust=400.0, faz_orani=0.0,
                               gurultu_kazanc_ust=2.5)
@@ -107,6 +107,8 @@ def main() -> int:
     u.add_argument("--veri", required=True)
     u.add_argument("--gurultu", nargs="*", default=[])
     u.add_argument("--adet", type=int, default=600)
+    u.add_argument("--bolum", choices=("dev", "train"), default="dev",
+                   help="STEAD bölümü: ölçüm için dev; TIDL kalibrasyon havuzu için train (ölçümle olay paylaşmasın)")
     u.add_argument("--pga-alt", type=float, default=5.0, help="test setiyle aynı alt sınır")
     u.add_argument("--tohum", type=int, default=99)
     u.add_argument("--cikti", required=True)

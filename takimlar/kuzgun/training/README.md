@@ -80,9 +80,14 @@ python3 training/egit.py --veri /workspace/veri --gurultu '/workspace/kayitlar/i
     --cikti /workspace/egitim/tam            # eğitim A'nın ilk %80'i, geliştirme son %20'si (varsayılan)
 
 python3 training/onnx_aktar.py --agirlik /workspace/egitim/tam/en_iyi.pt --cikti model/sismonet.onnx
+
+# TIDL kalibrasyon havuzu: STEAD eğitim bölümünden 600 pencere (ölçümdeki geliştirme olaylarıyla örtüşmez).
+# tidl_derle.py bunların en yüksek genlikli 50'sini seçer (--secim tepe); nedeni aşağıda "Nicemleme".
+python3 training/tidl_dogruluk.py uret --veri /workspace/veri --bolum train \
+    --gurultu /workspace/kayitlar/imu_A_tam.npz --adet 600 --tohum 7 --cikti /workspace/kalib_egitim
 source /workspace/tidl_ortam.sh
 python3 training/tidl_derle.py --model model/sismonet.onnx --artifacts model/artifacts \
-    --kalibrasyon /workspace/egitim/tam/kalibrasyon.npy --bit 16 --temizle
+    --kalibrasyon /workspace/kalib_egitim/girdi.npy --bit 16 --temizle
 deactivate
 
 # Teslimdeki test seti ve demo olayları (oturum B; yoksa --gurultu-bolum 0.8:1 ile A'nın son %20'si)
@@ -102,20 +107,26 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 
 ## Nicemleme (18.12.2026)
 
-`tidl_dogruluk.py` aynı 600 geliştirme penceresini ONNX Runtime CPU'da ve TIDL x86 öykünmesinde çalıştırır. Kararlar kartta kullanılan kodla verilir (eşik 0.5).
+`tidl_dogruluk.py` aynı 600 geliştirme penceresini ONNX Runtime CPU'da ve TIDL'da çalıştırır; kararlar kartta kullanılan kodla verilir (eşik 0.5). TIDL tarafı x86 öykünmesinde ya da kartın gerçek C7x'inde çalışabilir. İkisi aynı derlemede birebir aynı sonucu verdi.
 
-| | P F1 | S F1 | olasılık farkı %99 / en büyük |
-|---|---|---|---|
-| CPU, float | 0.824 | 0.901 | — |
-| TIDL 16 bit | 0.818 | 0.865 | 0.77 / 0.87 |
-| TIDL 8 bit | 0.800 | 0.837 | 0.88 / 0.96 |
-| TIDL 8 bit, 600 pencerelik havuzdan katmanlı kalibrasyon | 0.801 | 0.832 | 0.88 / 0.96 |
-| TIDL 16 bit, aynı havuz | 0.819 | 0.862 | 0.77 / 0.87 |
+| Derleme ve kalibrasyon | Nerede | P F1 | S F1 | olasılık farkı %99 / en büyük | gürültü alarmı |
+|---|---|---|---|---|---|
+| CPU, float (referans) | — | 0.824 | 0.901 | — | 0/230 |
+| 8 bit, genliğe göre katmanlı kareler | öykünme | 0.800 | 0.837 | 0.88 / 0.96 | 0/230 |
+| 16 bit, genliğe göre katmanlı kareler (önceki teslim) | öykünme ve C7x | 0.818 | 0.865 | 0.77 / 0.87 | 0/230 |
+| 16 bit, adım 1 evrişim + 1×1 adım 2 seyreltme | C7x | 0.812 | 0.846 | 0.87 / 0.95 | 0/230 |
+| 8 bit, **en yüksek genlikli 50 kare** | C7x | 0.818 | 0.892 | 0.17 / 0.20 | 1/230 |
+| **16 bit, en yüksek genlikli 50 kare (repoda)** | **C7x** | **0.824** | **0.901** | **0.034 / 0.24** | **0/230** |
 
-- **Seçim:** repoya 16 bit derleme kondu. 8 bit P F1'den 2.4, S F1'den 6.4 puan kaybettiriyor. 16 bit kayıp 0.6 puan; 90 M MAC'lik ağ için C7x'te gerçek zaman bütçesi (0.5 s adım) çok rahat.
-- **Fark kenarlarda değil:** pencere kenarındaki karelerde fark ~0; fark, büyük genlikli (PGA > 200 mg) birkaç pencerenin orta karelerinde yoğunlaşıyor.
-- **İlk varsayım ve sınaması:** kalibrasyon kümesi neredeyse yalnız küçük genlikli pencerelerden oluşuyordu, bu yüzden aktivasyon aralığının kırpıldığı düşünüldü. Kalibrasyon pencereleri tepe genliğe göre katmanlı seçildi (`karisim.genlige_gore_sec`), ama sonuç değişmedi.
-- **Bugünkü değerlendirme:** 16 bitte de fark kaldığı için aralık kırpmasından çok yapısal bir uyumsuzluk olabilir. Derleyici adım 2×2'li 1×7 ve 1×5 evrişimler için "sınırlı doğrulama" uyarısı veriyor. Karma hassasiyet ve adım-1 evrişim + ayrı alt örnekleme denenecek.
+- **Belirti:** fark pencere kenarlarında değildi. Büyük genlikli (PGA > 150 mg) birkaç pencerenin orta karelerinde yoğunlaşıyordu. Asıl test setinde de C7x'in S kararı farklı çıkan 12 pencerenin hepsi 160-410 mg arasındaydı.
+- **Yapısal neden değil:** derleyici adım 2×2'li 1×7 ve 1×5 evrişimler için "sınırlı doğrulama" uyarısı veriyordu.
+  - Bu katmanlar matematiksel olarak eşdeğer bir biçime çevrildi: adım 1 evrişim ve birim ağırlıklı, adım 2×2'li 1×1 evrişim. Uyarı kalktı ama fark kalmadı.
+  - Adım (1,2) TIDL'da desteklenmiyor; katmanlar CPU'ya düşüyor.
+- **Neden aktivasyon aralığı:** kalibrasyon havuzun en yüksek genlikli 50 penceresiyle yapılınca fark ortadan kalktı. Tüm genlik aralığına yayılmış karelerde, büyük girdiler için aralık dar kalıyordu.
+  - 16 bitte geniş aralık küçük değerleri bozmadı: P F1 ve gürültü alarmı CPU ile aynı.
+  - İlk "katmanlı" denemede (genliğe göre eşit aralıklı seçim) yüksek genlikli kare sayısı azdı, o yüzden sonuç değişmemişti.
+- **Seçim:** 16 bit, en yüksek genlikli kareler. Kartta model gecikmesi 2.06 ms; 8 bit 1.72 ms. 0.3 ms kazanç; S F1'deki kayıp ve gürültü alarmı buna değmez.
+- **Veri ayrımı:** kalibrasyon havuzu STEAD eğitim bölümünden. Ölçüm pencereleri geliştirme bölümünden; olay paylaşmıyorlar.
 
 ## Derleme sorunlarında yedek yollar
 
