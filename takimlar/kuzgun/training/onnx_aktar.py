@@ -56,14 +56,19 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--agirlik", help="eğitilmiş state_dict (.pt)")
     ap.add_argument("--rastgele", action="store_true", help="eğitilmemiş ağırlıklarla (yalnız derleme denemesi)")
-    ap.add_argument("--varyant", default="tam", choices=("tam", "genislemesiz", "bulanik"))
+    ap.add_argument("--varyant", choices=("tam", "genislemesiz", "bulanik"),
+                    help="verilmezse eğitim dosyasındaki varyant, o da yoksa 'tam'")
     ap.add_argument("--cikti", required=True)
     args = ap.parse_args()
 
     torch.manual_seed(0)
+    durum = torch.load(args.agirlik, map_location="cpu", weights_only=False) if args.agirlik else None
+    kayitli = durum.get("varyant") if isinstance(durum, dict) else None
+    if args.varyant and kayitli and args.varyant != kayitli:
+        raise SystemExit(f"--varyant {args.varyant}, ama eğitim dosyası {kayitli} varyantıyla eğitilmiş")
+    args.varyant = args.varyant or kayitli or "tam"
     model = model_olustur(args.varyant)
-    if args.agirlik:
-        durum = torch.load(args.agirlik, map_location="cpu", weights_only=False)
+    if durum is not None:
         model.load_state_dict(durum.get("model", durum))
     elif args.rastgele:
         # BatchNorm istatistiklerini gerçekçi kılmak için birkaç ileri geçiş (eğitim kipinde)
