@@ -7,7 +7,7 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 > - P F1 0.838; C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
 > - Model gecikmesi 2.37 ms; A53 CPU'ya göre 8.5 kat hızlı.
 > - Kesintisiz 63.5 dakikalık gerçek kart gürültüsünde 0 yanlış alarm.
-> - Modelin hiç görmediği ikinci bir kartın 74.5 dakikalık gürültüsünde de 0 yanlış alarm.
+> - Modelin hiç görmediği ikinci bir kartın 162 dakikalık gürültüsünde 1 yanlış alarm (saatte 0.37).
 >
 > Ayrıntı: [Sonuçlar](#sonuçlar).
 
@@ -154,9 +154,15 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 | Hız kazancı (model) | **8.5×** | 1× |
 
 **İkinci kart (test setinin dışında, ek ölçüm):**
-- **Veri:** oturum C, uzaktan erişim kartı o1-03'te kesintisiz kaydedildi: 75 dakika, 466.105 örnek, taşma ve boşluk yok.
+- **Veri:** uzaktan erişim kartı o1-03'te iki kesintisiz oturum kaydedildi, ikisinde de taşma ve boşluk yok:
+  - oturum C: 75 dakika, 466.105 örnek;
+  - oturum D: 88 dakika, 546.761 örnek.
 - **Neden önemli:** model bu kartın hiçbir verisini görmedi. Kart, test setinin kaydedildiği o1-01'den farklı açıyla duruyor (x ekseninde -77 mg; o1-01'de -17 mg).
-- **Sonuç:** canlı demonun karar mantığıyla 0.5 s adımla tarandı (`training/surekli_alarm.py`); 74.5 dakikada **0 yanlış alarm**, P olasılığı %99'luk değeri 0.33.
+- **Sonuç:** kayıtlar canlı demonun karar mantığıyla, 0.5 s adımla tarandı (`training/surekli_alarm.py`).
+  - C: 74.5 dakikada **0 yanlış alarm**.
+  - D: 87.5 dakikada **1 yanlış alarm**. Alarm sıradan gürültüde çıktı (çevresindeki 40 saniyede tepe ivme 5 mg altında); P olasılığı eşiği ancak aştı (0.51, eşik 0.5).
+  - Toplam: 162 dakikada 1 yanlış alarm, saatte 0.37.
+  - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi.
 - **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.

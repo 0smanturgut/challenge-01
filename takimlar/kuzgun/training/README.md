@@ -147,7 +147,7 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 | Model 3 (A + C) | 0.820 / 0.884 / 2 / 230 | 0.794 / 0.873 / 0 / 242 |
 
 **Sonuç:**
-- **Kartlar arası fark var.** Model 2'nin P F1'i görmediği kartın gürültüsünde 4.6 puan düşük. Farkın bir kısmı, ilk kümedeki gürültünün eğitimde kısmen görülmüş olmasından gelebilir. O kartın kesintisiz 74.5 dakikalık kaydında ise yanlış alarm yok.
+- **Kartlar arası fark var.** Model 2'nin P F1'i görmediği kartın gürültüsünde 4.6 puan düşük. Farkın bir kısmı, ilk kümedeki gürültünün eğitimde kısmen görülmüş olmasından gelebilir. O kartın kesintisiz iki kaydında (C ve D, toplam 162 dk) 1 yanlış alarm var.
 - **İkinci kartın gürültüsünü eklemek karışık sonuç verdi.** O kartta iyileştirdi, ilk kartta S F1'i ve gürültü alarmını kötüleştirdi.
 - **Repoda model 2 kaldı.** Asıl test seti ilk kartın gürültüsüyle (oturum B) kuruldu. Seçim yalnız geliştirme kümeleriyle yapıldı; model 3 test setinde çalıştırılmadı.
 - **Final için:** daha çok kartın gürültüsü ve kartlar arası ölçek farkına (sensör eğimi; z ekseninin standart sapması C'de 4.0 mg, A'da 1.6 mg) karşı veri artırma.
