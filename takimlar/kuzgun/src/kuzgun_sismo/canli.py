@@ -280,11 +280,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--olay", default="", help="eklenecek olayların --olaylar içindeki sırası (virgüllü; boş: sırayla)")
     ap.add_argument("--adim", type=float, default=0.5, help="çıkarım aralığı (s)")
     ap.add_argument("--sure", type=float, default=95.0, help="toplam süre (s); 0 = sınırsız")
-    # repo dışına: çalıştırma takım klasöründe izlenmeyen dosya bırakmasın (ölçüm aracı bunu commit dışı değişiklik sayar)
-    ap.add_argument("--kayit", default="/tmp/kuzgun_canli_gunluk.csv")
+    # repo dışına: çalıştırma takım klasöründe izlenmeyen dosya bırakmasın (ölçüm aracı bunu commit dışı değişiklik sayar).
+    # Varsayılan ad her çalıştırmada yeni: /tmp'de başka kullanıcının (sudo'suz prova) bıraktığı aynı adlı dosyaya
+    # root yazamaz (fs.protected_regular).
+    ap.add_argument("--kayit", help="adım günlüğü (CSV); varsayılan: /tmp/kuzgun_canli_<zaman>_<pid>.csv")
     ap.add_argument("--ekransiz", action="store_true", help="ekran yerine yalnız günlük satırları yaz")
     ap.add_argument("--ozet-json", help="kaynak kullanımı özeti (A53 CPU yükü, model ve adım süreleri) JSON dosyası")
     args = ap.parse_args(argv)
+    if not args.kayit:
+        args.kayit = f"/tmp/kuzgun_canli_{datetime.now():%Y%m%d_%H%M%S}_{os.getpid()}.csv"
 
     calistirici = Calistirici(args.model, args.artifacts, saglayici=args.saglayici)
     olaylar = olaylari_yukle(Path(args.olaylar))
@@ -308,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     # Kaynak kullanımı: oturum açılışı dışarıda kalsın diye akış başından ölçülür. getrusage tüm iş
     # parçacıklarının (ORT'nin TIDL ve CPU iş parçacıkları dahil) A53 CPU süresini verir.
     model_sureleri: list[float] = []
+    canli_p_maks: list[float] = []
     adim_sureleri: list[float] = []
     ru0 = resource.getrusage(resource.RUSAGE_SELF)
     duvar0 = time.monotonic()
@@ -361,6 +366,8 @@ def main(argv: list[str] | None = None) -> int:
                     onceki = len(gunluk)
                     serit.guncelle(o, pencere_bas, adim_an, ayarlar.P_ESIK, ayarlar.S_ESIK, gunluk, gercek)
                     yeni = " | ".join(m for _, m in gunluk[onceki:])
+                    if serit is canli:
+                        canli_p_maks.append(float(o[1].max()))
                     yaz.writerow([round(adim_an - bas, 2), serit.ad, round(float(o[1].max()), 4),
                                   round(float(o[2].max()), 4), round(model_ms, 3), yeni])
                     if args.ekransiz and yeni:
@@ -390,12 +397,20 @@ def main(argv: list[str] | None = None) -> int:
         "model_ms_maks": round(float(np.max(model_sureleri)), 3) if model_sureleri else None,
         "adim_ms_p50": round(float(np.percentile(adim_sureleri, 50)), 2) if adim_sureleri else None,
         "adim_ms_p95": round(float(np.percentile(adim_sureleri, 95)), 2) if adim_sureleri else None,
+        # [1] canlı şerit (değiştirilmemiş akış): eşiğe ne kadar yaklaşıldı, kaç olay açıldı
+        "canli_p_olasiligi_maks": round(max(canli_p_maks), 4) if canli_p_maks else None,
+        "canli_p_olasiligi_p99": round(float(np.percentile(canli_p_maks, 99)), 4) if canli_p_maks else None,
+        "canli_olay_sayisi": len(canli.olaylar),
+        "p_esik": ayarlar.P_ESIK,
     }
     print(f"\nBitti. Adım kayıtları: {args.kayit}")
     if model_sureleri:
         print(f"Kaynak kullanımı ({'C7x' if calistirici.saglayici == 'tidl' else 'CPU'}): A53 CPU yükü "
               f"%{ozet['a53_cpu_yuzde_tum_cekirdekler']} ({ozet['cekirdek_sayisi']} çekirdeğin), model "
               f"p50 {ozet['model_ms_p50']} ms / p95 {ozet['model_ms_p95']} ms, adım (2 şerit) p95 {ozet['adim_ms_p95']} ms")
+    if canli_p_maks:
+        print(f"[1] canlı şerit: en yüksek P olasılığı {ozet['canli_p_olasiligi_maks']:.2f} (eşik {ayarlar.P_ESIK}), "
+              f"açılan olay {ozet['canli_olay_sayisi']}")
     if args.ozet_json:
         Path(args.ozet_json).write_text(json.dumps(ozet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for an, mesaj in gunluk:

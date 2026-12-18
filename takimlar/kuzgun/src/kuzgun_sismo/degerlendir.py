@@ -92,11 +92,13 @@ def faz_metrikleri(ornekler, sonuclar):
 
 
 def sayilari_dogrula(sozluk: dict) -> dict:
-    """sonuc.json'daki her değer sonlu bir sayı olmalı (bool/None/metin sonucu geçersiz kılar)."""
+    """ek_metrikler'deki her değer sonlu bir sayı olmalı. Bunlar isteğe bağlı olduğundan sonlu olmayan bir değer
+    bütün değerlendirmeyi düşürmez: uyarıyla atlanır (ana metrik ve gecikme bundan etkilenmez)."""
     temiz = {}
     for ad, deger in sozluk.items():
         if isinstance(deger, bool) or not isinstance(deger, (int, float)) or not math.isfinite(deger):
-            raise ValueError(f"sayı olmayan metrik: {ad}={deger!r}")
+            print(f"[kuzgun] UYARI: sayı olmayan ek metrik atlandı: {ad}={deger!r}", file=sys.stderr)
+            continue
         temiz[ad] = round(float(deger), 6)
     return temiz
 
@@ -190,19 +192,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.cpu_karsilastirma and ana.tidl_aktif:
         cpu = Calistirici(args.model, saglayici="cpu")
         cpu_sonuclar = modeli_calistir(cpu, ornekler, girdiler)
-        cp, *_ = faz_metrikleri(ornekler, cpu_sonuclar)
+        cp, cs, *_ = faz_metrikleri(ornekler, cpu_sonuclar)
         cpu_ms = [r[2] for r in cpu_sonuclar]
         fark = [float(np.abs(a[0] - b[0]).max()) for a, b in zip(sonuclar, cpu_sonuclar)]
         ek.update({
             "cpu_gecikme_ort_ms": float(np.mean(cpu_ms)),
             "cpu_gecikme_p95_ms": _yuzdelik(cpu_ms, 95),
             "cpu_p_f1": cp.f1,
+            "cpu_s_f1": cs.f1,
             "hizlanma_kat": float(np.mean(cpu_ms) / np.mean(model_ms)),
             "tidl_cpu_olasilik_farki_maks": float(np.max(fark)),
         })
 
+    # Ölçüm aracı konsolda yalnız metrik_adi ve değerini basar: CPU'ya düşüş orada da görünsün
+    metrik_adi = f"P dalgasi F1 (+-{ayarlar.TOLERANS_SN:g} s)"
+    if not ana.tidl_aktif:
+        metrik_adi += " [CPU: TIDL/C7x kullanilamadi, README 'Juri icin']"
     sonuc = {
-        "metrik_adi": f"P dalgasi F1 (+-{ayarlar.TOLERANS_SN:g} s)",
+        "metrik_adi": metrik_adi,
         "metrik_degeri": round(float(p.f1), 6),
         "fps": round(1000.0 / float(np.mean(uctan_ms)), 3),
         "gecikme_ort_ms": round(float(np.mean(model_ms)), 4),

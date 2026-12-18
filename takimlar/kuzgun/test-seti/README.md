@@ -44,3 +44,11 @@ Set (368 pencere, `training/test_seti_olustur.py`, tohum 2027):
 
 Test verisi kişisel veri ya da kişiyi tanımlayabilecek bilgi içermez: yalnızca masadaki kartın titreşimi ve
 açık lisanslı sismik kayıtlar.
+
+**STEAD atfı ve lisansı:**
+- Kaynak: Mousavi, S. M., Sheng, Y., Zhu, W., Beroza, G. C. (2019). STanford EArthquake Dataset (STEAD): A Global
+  Data Set of Seismic Signals for AI. IEEE Access. doi:10.1109/ACCESS.2019.2947848. https://github.com/smousavi05/STEAD
+- Lisans: CC BY 4.0.
+- Yapılan değişiklikler: hız kayıtları türevle ivmeye çevrildi; 1-20 Hz bandına süzüldü, 100 Hz'e örneklendi;
+  tepe ivme yeniden ölçeklendi; rastgele 3B dönüşle kartın eksenlerine yansıtıldı; kartın oturum B gürültüsüne eklendi.
+- Oturum B gürültüsü ve yanıltıcı darbeler bu takımın kendi kaydıdır (Kuzgun, 17.12.2026).

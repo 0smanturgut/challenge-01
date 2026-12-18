@@ -40,7 +40,10 @@ sudo python3 olcum/calistir.py --takim kuzgun
   - `tidl_aktif` 1. Günlükte `sağlayıcı: tidl ... TIDL alt graf: 1` ve `C7x/MMA KULLANILDI: evet` satırları görünür.
   - `gecikme_ort_ms` (C7x, ~2.4 ms) ile `cpu_gecikme_ort_ms` (aynı model A53'te, ~20 ms) arasındaki fark.
   - `c7x_islem_ort_ms`: TI'ın kendi sayacıyla C7x'teki işlem süresi (~1.4 ms).
-- **`tidl_aktif` 0 çıkarsa:** model CPU'da çalışmıştır. Günlüğün başında ve sonunda "!!" ile başlayan bir uyarı nedeni yazar.
+- **Gecikme ve FPS:** `gecikme_ort_ms` yalnız model çıkarımıdır. `fps` ise ön işleme ve karar dahil uçtan uca süreden hesaplanır (`ek_metrikler.uctan_uca_gecikme_ort_ms`).
+- **`tidl_aktif` 0 çıkarsa:** model CPU'da çalışmıştır.
+  - Konsolda, ölçüm aracının yazdığı metrik adının sonunda `[CPU: TIDL/C7x kullanilamadi, README 'Juri icin']` görünür.
+  - Günlüğün başında ve sonunda "!!" ile başlayan bir uyarı nedeni yazar.
   - En olası neden: kartta `t3-gem-o1-edgeai` ya da `/opt/t3-edgeai-env` yok. Denediğimiz uzaktan erişim kartlarında böyleydi.
   - Bu durumda sisteme bir şey kurmadan aynı ölçüm şöyle alınır (ayrıntı: [Ölçüm ortamı](#sonuçlar)):
 
@@ -90,7 +93,7 @@ Kurulum tamamlandıktan sonra uygulama internet bağlantısı olmadan çalışma
 ```bash
 # Kurulum: ek Python ya da sistem paketi gerekmez (requirements.txt ve apt.txt boş; numpy ve onnxruntime
 # referans ortamda hazır). Derlenmiş TIDL dosyaları repoda: model/artifacts/
-git clone https://github.com/0smanturgut/challenge-01.git && cd challenge-01
+git clone -b kuzgun-sismo https://github.com/0smanturgut/challenge-01.git && cd challenge-01
 pip install -r takimlar/kuzgun/requirements.txt
 
 # Hızlandırıcı için root ve Edge AI ortamı
@@ -109,6 +112,12 @@ PYTHONPATH=src python3 -m kuzgun_sismo.canli --enjeksiyon 40,75 --pga 60,150
 cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
 ```
 
+- **`/dev/spidev0.3` yoksa** (IMU'ya erişilemeyen bir kart): canlı demo, test oturumunun kaydını dosyadan oynatarak
+  da çalışır. Bu bir prova yoludur, canlı ölçümün yerine geçmez:
+  `PYTHONPATH=src python3 -m kuzgun_sismo.canli --kaynak test-seti/surekli/imu_b_kesintisiz.npz --enjeksiyon 40,75 --pga 60,150`
+- Denemeler takım klasöründe dosya bırakmaz: `imu_dene.py` raporu ve canlı demonun adım günlüğü `/tmp` altına yazılır
+  (ölçüm aracı takım klasöründeki izlenmeyen dosyaları "commit dışı değişiklik" sayar).
+
 Demo videosundaki akış tek komuttur. Normal kullanıcıyla, repo kök dizininden çalıştırılır; `sudo`'yu betik kendisi çağırır:
 
 ```bash
@@ -126,11 +135,11 @@ Betiğin adımları:
 - **Mimari:** SismoNet-Lite. Tam evrişimli, 1B evrişimleri 1×K 2B evrişim olarak yazılmış bir ağ.
   - Giriş [1, 3, 1, 3000]: 30 saniyelik 3 eksenli ivme, 100 Hz.
   - Çıkış [1, 3, 1, 375]: her 80 ms'lik kare için gürültü, P ve S logit değerleri.
-  - Yapı: 3 kez 2× alt örnekleme ve 8 artık blok. Son 2 blokta genişleme 2 kullanılır.
+  - Yapı: 3 kez 2× alt örnekleme ve 6 artık blok. Son 2 blokta genişleme 2 kullanılır.
   - Boyut: yaklaşık 199 bin parametre, 89.6 M MAC.
   - Tanım: `training/model_tanimi.py`.
 - **Model biçimi:** ONNX (opset 11) ve TIDL 11.00 derlenmiş dosyaları (`model/artifacts/`).
-- **Model dosyaları:** `model/sismonet.onnx` ve `model/artifacts/`, ikisi de repoda (1 MB altında).
+- **Model dosyaları:** `model/sismonet.onnx` (0.8 MB) ve `model/artifacts/` (1.9 MB), ikisi de repoda.
 - **Görev türü:** zaman serisinde faz seçimi (dizi etiketleme): her pencerede P ve S varış zamanı.
 - **Başarım metriği ve gerekçesi:** P dalgası F1 (±0.5 s).
   - Erken uyarının değeri P dalgasının hem kaçırılmamasına (duyarlılık) hem de gündelik titreşimde alarm
@@ -281,7 +290,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - **Çalıştırma:** Ölçüm `LD_LIBRARY_PATH` ve `PYTHONPATH` ile bu kopyaya yönlendirildi; adımlar `src/araclar/edgeai_kullanici_alani.sh` içinde. Referans ortamda aynı kitaplıklar sistem yollarındadır.
   - **Kartlar arası fark:** o1-01'de aynı yöntemle TIDL oturumu açılırken süreç çöktü (çıkış kodu -11, nedeni belirlenemedi); o1-03'te çalıştı.
   - **Jüri kartında:** `olcum/calistir.py` `/opt/t3-edgeai-env` ortamını yükler; kitaplıklar sistem yollarından gelir ve bu kopya gerekmez. `degerlendir.sh` iki durumda da aynıdır.
-  - **Çökme sigortası:** TIDL oturumu açılamazsa `degerlendir.sh` modeli CPU'da çalıştırır ve sonuçta `tidl_aktif: 0` yazar. TIDL önce ayrı bir süreçte denendiği için C7x tarafındaki bir çökme ölçümü durdurmaz.
+  - **CPU'ya düşüş:** TIDL oturumu açılamazsa `degerlendir.sh` modeli CPU'da çalıştırır ve sonuçta `tidl_aktif: 0` yazar. TIDL önce ayrı bir alt süreçte denenir: oturum açılırken C7x tarafında bir çökme olursa ölçüm CPU ile sürer. Ana ölçüm sürecinin kendisi çökerse bu koruma işe yaramaz.
 
 `degerlendir.sh` aynı test setini hızlandırıcıda ve yalnız CPU'da çalıştırır. Sonuçta hız kazancı
 (`hizlanma_kat`), iki çıktı arasındaki en büyük olasılık farkı ve CPU ile elde edilen F1 raporlanır.
@@ -346,7 +355,14 @@ Ekranda sırasıyla görünenler:
 
 18.12.2026'da o1-03'te yapılan prova: P 40.8 s'de, gerçek P'ye göre +0.03 s hatayla; S 50.0 s'de, -0.09 s hatayla yakalandı. P alarmı S'den 8.5 s önce verildi. Çıkarım 2.42 ms, canlı şeritte yanlış alarm yok.
 
-Yöntem, forumda sorulan soruya verilen yanıtla uyumludur (community.t3gemstone.org, konu 1090).
+Yöntem, forumda sorulan bir soruya T3'ün verdiği yanıtla uyumludur: [Uzaktan O1 demosunda canlı IMU verisi ve kopyaya eklenen çift darbe](https://community.t3gemstone.org/t/uzaktan-o1-demosunda-canli-imu-verisi-ve-kopyaya-eklenen-cift-darbe/1090). Yanıtın özeti:
+
+- Fiziksel kart ve kartın fiziksel görüntüsü zorunlu değil; uzak kartla gösterim yapılabilir.
+- Kesintisiz terminal kaydı kullanılabilir.
+- Canlı, değiştirilmemiş IMU verisi ile yapay olay eklenmiş kopya, kayıtta ve proje açıklamasında açıkça ayrılmalı.
+- Geri bulma sonuçlarının yapay veriye ait olduğu belirtilmeli.
+
+Kartın kimliği kayıtta görünür: `/proc/device-tree/model`, `/dev/spidev0.3` üzerinden okunan WHO_AM_I (0xEA, ICM-20948) ve TIDL'ın "Offloaded Nodes" satırı.
 
 ## Bu yarışmadaki katkı
 
@@ -392,7 +408,7 @@ Takım kodu kartta ve RunPod'da çalıştırıp doğruladı.
 - **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
   - STEAD veri seti: Mousavi vd. 2019, CC BY 4.0, https://github.com/smousavi05/STEAD.
-  - SeisBench: GPL-3.0, yalnızca eğitimde veri okumak için; kartta kullanılmaz.
+  - STEAD dosyaları SeisBench'in yayımladığı kopyadan indirildi (`training/stead_indir.sh`). SeisBench paketi kullanılmaz; HDF5 dosyası eğitimde h5py (BSD-3-Clause) ile okunur. Kartta ikisi de kullanılmaz.
   - TI edgeai-tidl-tools: Texas Instruments Text File License, derleme aracı; repoda kopyası yok.
   - ONNX Runtime: MIT. numpy: BSD-3-Clause. PyTorch: BSD-3-Clause, yalnız eğitimde.
   - ICM-20948 yapılandırma sırası T3'ün resmî örneğinden uyarlandı: t3gemstone/examples, Apache-2.0.

@@ -28,7 +28,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--aygit", default=ayarlar.IMU_SPI)
     ap.add_argument("--sure", type=float, default=20.0, help="FIFO deneme süresi (s)")
-    ap.add_argument("--rapor", default="imu_dene_rapor.json")
+    # Repo dışına: takım klasöründe izlenmeyen dosya kalırsa ölçüm aracı "commit dışı değişiklik" görür.
+    # Kullanıcı kimliği adda: sudo'lu ve sudo'suz çalıştırma aynı /tmp dosyasına yazmaya çalışmasın.
+    ap.add_argument("--rapor", default=f"/tmp/kuzgun_imu_dene_{os.getuid()}.json")
     args = ap.parse_args()
 
     rapor: dict = {"aygit": args.aygit, "spidev_listesi": sorted(glob.glob("/dev/spidev*")),

@@ -1,8 +1,9 @@
 """Linux spidev için ioctl tabanlı, ek paket gerektirmeyen SPI erişimi.
 
 Kart imajına paket kurmak yasak olduğundan `spidev` Python paketi yerine çekirdeğin spidev arayüzü
-(linux/spi/spidev.h) doğrudan ioctl ile kullanılır. Ayarlar T3'ün resmî ICM-20948 örneğiyle aynıdır:
-SPI mode 3, 8 bit, 10 MHz (github.com/t3gemstone/examples, imu/icm20948.c, Apache-2.0).
+(linux/spi/spidev.h) doğrudan ioctl ile kullanılır. SPI mode 3 ve 8 bit, T3'ün resmî ICM-20948 örneğiyle aynı
+(github.com/t3gemstone/examples, imu/icm20948.c, Apache-2.0). Saat: o örnek 10 MHz kullanır; bu sürücü
+veri sayfasındaki üst sınır olan 7 MHz'i kullanır (icm20948.py).
 """
 
 from __future__ import annotations

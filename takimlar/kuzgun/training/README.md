@@ -76,9 +76,9 @@ cd /workspace/challenge-01/takimlar/kuzgun
 pip install h5py pandas onnx==1.16.2 onnxruntime==1.19.2
 python3 training/veri_hazirla.py --stead /workspace/seisbench/datasets/stead --cikti /workspace/veri
 
-# Oturum A kaydı Mac'ten poda: scp ~/Documents/t3/kayitlar/imu_A_*.npz root@<pod>:/workspace/kayitlar/
+# Oturum A kaydını poda kopyalayın: kayitlar/imu_A_*.npz -> /workspace/kayitlar/
 python3 training/egit.py --veri /workspace/veri --gurultu '/workspace/kayitlar/imu_A_*.npz' \
-    --cikti /workspace/egitim/tam            # eğitim A'nın ilk %80'i, geliştirme son %20'si (varsayılan)
+    --donem 30 --adim 1200 --cikti /workspace/egitim/tam   # teslimdeki model; A'nın ilk %80'i eğitim, son %20'si geliştirme
 
 python3 training/onnx_aktar.py --agirlik /workspace/egitim/tam/en_iyi.pt --cikti model/sismonet.onnx
 
@@ -93,7 +93,8 @@ deactivate
 
 # Teslimdeki test seti ve demo olayları (oturum B; yoksa --gurultu-bolum 0.8:1 ile A'nın son %20'si)
 python3 training/test_seti_olustur.py --stead-test /workspace/veri/stead_test.npz \
-    --gurultu '/workspace/kayitlar/imu_B_*.npz' --cikti test-seti --demo-olaylar src/kuzgun_sismo/demo_olaylar.npz
+    --gurultu '/workspace/kayitlar/imu_B_*.npz' --yalniz-gurultu 96 --darbe 32 \
+    --cikti test-seti --demo-olaylar src/kuzgun_sismo/demo_olaylar.npz      # teslimdeki 368 pencere
 ```
 
 `egit.py` en iyi eşiği yazdırır. Bu değer `src/kuzgun_sismo/ayarlar.py` içindeki `P_ESIK`'e yazılır.
@@ -126,7 +127,7 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - **Neden aktivasyon aralığı:** kalibrasyon havuzun en yüksek genlikli 50 penceresiyle yapılınca fark ortadan kalktı. Tüm genlik aralığına yayılmış karelerde, büyük girdiler için aralık dar kalıyordu.
   - 16 bitte geniş aralık küçük değerleri bozmadı: P F1 ve gürültü alarmı CPU ile aynı.
   - İlk "katmanlı" denemede (genliğe göre eşit aralıklı seçim) yüksek genlikli kare sayısı azdı, o yüzden sonuç değişmemişti.
-- **Seçim:** 16 bit, en yüksek genlikli kareler. Kartta model gecikmesi 2.06 ms; 8 bit 1.72 ms. 0.3 ms kazanç; S F1'deki kayıp ve gürültü alarmı buna değmez.
+- **Seçim:** 16 bit, en yüksek genlikli kareler. `tidl_dogruluk.py` ile aynı oturumda kartta ölçülen model gecikmesi 16 bitte 2.06 ms, 8 bitte 1.72 ms. 0.3 ms kazanç; S F1'deki kayıp ve gürültü alarmı buna değmez. (Ana README'deki 2.37 ms resmî ölçüm aracıyla, başka bir oturumda alındı; bu iki sayı birbiriyle karşılaştırılmamalı.)
 - **Veri ayrımı:** kalibrasyon havuzu STEAD eğitim bölümünden. Ölçüm pencereleri geliştirme bölümünden; olay paylaşmıyorlar.
 
 ## İkinci kartın gürültüsüyle eğitim denemesi (18.12.2026)

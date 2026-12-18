@@ -22,8 +22,8 @@ ENJEKSIYON=${ENJEKSIYON:-40}
 PGA=${PGA:-60}
 cd "$TAKIM"
 
-CANLI=(python3 -m kuzgun_sismo.canli --kaynak "$KAYNAK" --sure "$SURE" --enjeksiyon "$ENJEKSIYON" --pga "$PGA"
-       --kayit /tmp/kuzgun_demo_gunluk.csv)
+# Adım günlüğü: canli.py her çalıştırmada /tmp altında yeni adlı bir CSV açar (sudo'suz prova + sudo'lu çekim çakışmaz)
+CANLI=(python3 -m kuzgun_sismo.canli --kaynak "$KAYNAK" --sure "$SURE" --enjeksiyon "$ENJEKSIYON" --pga "$PGA")
 if [ "$KAYNAK" != imu ]; then
     CANLI+=(--saglayici cpu --hiz "${HIZ:-1}")
     CALISTIR=(env PYTHONPATH=src)
@@ -34,10 +34,12 @@ else
 fi
 
 printf '\033]0;KUZGUN-SİSMO demo\007'
+C7X=0
+IMU_BILGI="kullanılmadı; kayıt dosyası oynatılıyor ($(basename "$KAYNAK"))"
 if [ "$KAYNAK" = imu ]; then
     # Ön denetim: çekimden önce sensör ve hızlandırıcı hazır mı? TIDL ayrı süreçte denenir (çökse de betik sürer).
-    echo "Ön denetim: IMU ve C7x sınanıyor..."
-    if ! "${CALISTIR[@]}" python3 - <<'PY' | grep --line-buffered -E '^(IMU|C7x|SONUÇ)'
+    echo "Ön denetim: IMU ve C7x sınanıyor (en çok ~1 dk)..."
+    onden=$("${CALISTIR[@]}" python3 - 2>&1 <<'PY' | grep -E '^(IMU|C7x|SONUÇ)' || true
 from kuzgun_sismo import ayarlar
 from kuzgun_sismo.calistirici import altgraf_sayisi, tidl_deneme_sureci, tidl_var_mi
 from kuzgun_sismo.imu.icm20948 import ICM20948
@@ -45,7 +47,7 @@ sorun = 0
 try:
     imu = ICM20948(ayarlar.IMU_SPI)
     kimlik = imu.kimlik(); imu.spi.kapat()  # yalnız okuma; sensör ayarına dokunulmaz
-    print(f"IMU : WHO_AM_I 0x{kimlik:02X}", "tamam" if kimlik == 0xEA else "BEKLENMEYEN (0xEA olmalı)")
+    print(f"IMU : {ayarlar.IMU_SPI}, WHO_AM_I 0x{kimlik:02X}", "tamam" if kimlik == 0xEA else "BEKLENMEYEN (0xEA olmalı)")
     sorun += kimlik != 0xEA
 except Exception as hata:
     print(f"IMU : AÇILAMADI ({hata})"); sorun += 1
@@ -58,11 +60,29 @@ else:
 print("SONUÇ: hazır" if not sorun else "SONUÇ: SORUN VAR; demo CPU ile ya da hiç çalışmayabilir")
 raise SystemExit(1 if sorun else 0)
 PY
-    then
+)
+    echo "$onden"
+    if grep -q '^C7x .*tamam' <<<"$onden"; then C7X=1; fi
+    IMU_BILGI=$(grep '^IMU' <<<"$onden" | sed 's/^IMU : //; s/ tamam$//' || true)
+    if ! grep -q '^SONUÇ: hazır' <<<"$onden"; then
         echo "Uyarı: ön denetim başarısız. Yine de sürdürmek için Enter, vazgeçmek için Ctrl+C."
         read -r _
     fi
     sleep 2
+fi
+if [ "${CALISTIR[0]}" = sudo ]; then
+    # Parola gerekiyorsa şimdi sorulsun (kayıttan önce); sonra sudo zaman aşımı çekimin ortasında dolmasın
+    sudo -v
+    ( while sleep 60; do sudo -n -v 2>/dev/null || exit 0; done ) &
+    SUDO_CANLI=$!
+    trap 'kill "$SUDO_CANLI" 2>/dev/null || true' EXIT
+fi
+if [ "$KAYNAK" != imu ]; then
+    HIZLANDIRICI="A53 CPU'da (dosyadan oynatma provası)"
+elif [ "$C7X" = 1 ]; then
+    HIZLANDIRICI="TIDL ile C7x/MMA'da"
+else
+    HIZLANDIRICI="A53 CPU'da (C7x ön denetimi başarısız)"
 fi
 printf '\033[H\033[2J'
 echo "KUZGUN-SİSMO canlı demo hazır. Ekran kaydını başlatıp Enter'a basın."
@@ -82,7 +102,8 @@ KUZGUN-SİSMO  ·  depremde P ve S dalgalarını kart üstünde yakalama
   Kart     : $model, uzaktan erişim kartı $(hostname)
   Zaman    : $(date '+%d.%m.%Y %H:%M:%S')
   Sensör   : kartın kendi ICM-20948 ivmeölçeri; kartın durduğu ortamın gerçek titreşimi
-  Model    : SismoNet-Lite (199 bin parametre), TIDL ile C7x/MMA'da
+             $IMU_BILGI
+  Model    : SismoNet-Lite (199 bin parametre), $HIZLANDIRICI
 
   Veri ayrımı: test verisi eğitimde kullanılmadı, demo verisini model hiç görmedi
     Eğitim   : STEAD eğitim bölümü + o1-01 kartının gürültü kaydı (oturum A, 17.12.2026)
@@ -99,7 +120,7 @@ sleep "${GIRIS_SN:-8}"
 
 ozet=$(ls -d "$REPO"/sonuclar/*/kuzgun/cikti/sonuc.json 2>/dev/null | tail -1 || true)
 if [ -n "$ozet" ]; then
-    python3 - "$ozet" <<'PY'
+    python3 - "$ozet" <<'PY' || echo "(son ölçümün özeti okunamadı: $ozet)"
 import json, sys
 from pathlib import Path
 yol = Path(sys.argv[1]); s = json.loads(yol.read_text()); e = s["ek_metrikler"]
@@ -107,12 +128,17 @@ zaman = yol.parents[2].name
 print(f"\nSon resmî ölçüm (olcum/calistir.py, {zaman[6:8]}.{zaman[4:6]}.{zaman[:4]} {zaman[9:11]}:{zaman[11:13]}, "
       f"{s['ornek_sayisi']} test örneği):")
 ga = f" [%95 GA {e['p_f1_ga95_alt']:.2f}-{e['p_f1_ga95_ust']:.2f}]" if "p_f1_ga95_alt" in e else ""
-print(f"  P dalgası F1 {s['metrik_degeri']:.3f}{ga} (aynı model CPU'da {e['cpu_p_f1']:.3f})   S dalgası F1 {e['s_f1']:.3f}   "
-      f"(STA/LTA P F1 {e['sta_lta_p_f1']:.3f})")
-print(f"  Model gecikmesi: C7x {s['gecikme_ort_ms']:.2f} ms, CPU {e['cpu_gecikme_ort_ms']:.2f} ms "
-      f"({e['hizlanma_kat']:.1f} kat hızlı)   TIDL etkin: {'evet' if e['tidl_aktif'] else 'hayır'}")
-print(f"  Test oturumunun {e['surekli_kayit_dk']:.1f} dakikalık sürekli kaydında yanlış alarm (sabit 0.5 s adımlı tarama): "
-      f"{int(e['surekli_yanlis_alarm_sayisi'])}")
+cpu = f" (aynı model CPU'da {e['cpu_p_f1']:.3f})" if "cpu_p_f1" in e else ""
+print(f"  P dalgası F1 {s['metrik_degeri']:.3f}{ga}{cpu}   S dalgası F1 {e.get('s_f1', float('nan')):.3f}   "
+      f"(STA/LTA P F1 {e.get('sta_lta_p_f1', float('nan')):.3f})")
+if e.get("tidl_aktif") and "cpu_gecikme_ort_ms" in e:
+    print(f"  Model gecikmesi: C7x {s['gecikme_ort_ms']:.2f} ms, CPU {e['cpu_gecikme_ort_ms']:.2f} ms "
+          f"({e['hizlanma_kat']:.1f} kat hızlı)   TIDL etkin: evet")
+else:
+    print(f"  Model gecikmesi: {s['gecikme_ort_ms']:.2f} ms   TIDL etkin: {'evet' if e.get('tidl_aktif') else 'HAYIR (CPU)'}")
+if "surekli_kayit_dk" in e:
+    print(f"  Test oturumunun {e['surekli_kayit_dk']:.1f} dakikalık sürekli kaydında yanlış alarm (sabit 0.5 s adımlı tarama): "
+          f"{int(e['surekli_yanlis_alarm_sayisi'])}")
 if "uyari_suresi_medyan_s" in e:
     print(f"  Uyarı süresi: doğru seçilen P'den S dalgasına medyan {e['uyari_suresi_medyan_s']:.1f} s "
           f"({int(e['uyari_suresi_ornek'])} test depremi)")
