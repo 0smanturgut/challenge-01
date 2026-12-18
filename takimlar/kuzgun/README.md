@@ -141,6 +141,11 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
 - **Kesintisiz kayıt:** canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı. Bu ölçümde 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
 - **İlk model:** ezberleyen ilk model aynı test setinde P F1 0.708 ve saatte 73 yanlış alarm verdi.
+- **Canlı akışta S tahmini:**
+  - Model, P'nin kodasındaki güçlü bir ikincil fazı da yaklaşık 0.6 olasılıkla S sayabiliyor; gerçek S'ye 0.9 civarı veriyor.
+  - Pencere bazlı ölçüm en yüksek olasılıklı S'yi seçtiği için bundan etkilenmez. Canlı akış ise eşiği ilk aşan S'ye kilitleniyordu.
+  - Bunu demo olaylarının oynatmasında gördük ve düzelttik: P hâlâ penceredeyken belirgin biçimde daha güçlü bir S fazı görülürse S tahmini güncellenir.
+  - Sonuç: 3 demo olayı, 3 gürültü kaydı, 2 genlik ve 3 ekleme anında son S hatası en fazla 0.15 s. Kesintisiz kayıttaki yanlış alarm sayısı değişmedi.
 - **Uçtan uca süre:** ön işlemenin (yeniden örnekleme, süzgeç, asinh) A53'teki payı ~4.9 ms. Canlı demo 0.5 s'de bir pencere işlediği için bütçenin %2'sinden azı kullanılıyor.
 
 **Hızlandırıcı:**
