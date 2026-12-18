@@ -8,9 +8,10 @@ pek çok kez modelden geçer.
 
 Adım zamanlaması sonucu etkiler. Model 2 adımlı evrişimler kullandığı için pencere bir örnek kayınca çıktı biraz
 değişir; eşiğe yakın gürültü bölgeleri bazı zamanlamalarda eşiği aşar.
---kaydirma: sabit 0.5 s adımla, ilk adımı geciktirerek birkaç zamanlama dener.
---canli-tohum: adımları canlı demodaki gibi zamanlar (0.5 s + bir IMU bloğu, son örneğe hizalı); canlı kullanımı
-en iyi temsil eden ölçüm budur.
+--kaydirma: sabit 0.5 s adımla, ilk adımı geciktirerek birkaç zamanlama dener. Canlı demo da sabit ızgarada çalıştığı
+ve ızgaranın başlangıcı rastgele olduğu için, kaydırmaların ortalaması canlı demonun beklenen oranını verir.
+--canli-tohum: canlı demonun 18.12.2026 öğlene kadarki zamanlamasını taklit eder (0.5 s + bir IMU bloğu, pencere
+son örneğe hizalı); yalnız eski davranışı ölçmek için.
 
     PYTHONPATH=src python3 training/surekli_alarm.py --kayit kayit/imu_B_*.npz --model model/sismonet.onnx \
         --saglayici cpu --cikti sonuc/surekli_alarm.json

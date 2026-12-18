@@ -24,9 +24,10 @@ def kayit_tara(yol: str, calistirici: Calistirici, adim: float, p_esik: float, s
     """Kaydı canlı demonun karar mantığıyla tarar.
 
     kaydirma: ilk adımın kayıt başına göre ek gecikmesi (s).
-    canli_tohum: verilirse adımlar canlı demodaki gibi zamanlanır. Her adım, önceki adımdan 0.5 s sonra gelen
-    ilk IMU bloğuyla (okuma aralığı 50 ms) atılır ve pencere son örneğin anına hizalanır. Bu yüzden pencerenin
-    örneklere göre fazı adımdan adıma değişir. Tohum yoksa resmî tarama: sabit 0.5 s adım.
+    canli_tohum: verilirse adımlar canlı demonun 18.12.2026 öğlene kadarki zamanlamasıyla atılır: önceki adımdan
+    0.5 s sonra gelen ilk IMU bloğunda (okuma aralığı 50 ms), pencere son örneğe hizalı. Pencerenin örneklere göre
+    hizalaması adımdan adıma değişir. Canlı demo artık sabit ızgarada çalışır (canli.py); bu kip yalnız eski
+    davranışı ölçmek için durur. Tohum yoksa resmî tarama: sabit 0.5 s adım.
     """
     rng = np.random.default_rng(canli_tohum) if canli_tohum is not None else None
 

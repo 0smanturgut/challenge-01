@@ -7,8 +7,9 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 > - P F1 0.838 (%95 güven aralığı 0.79-0.88); C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
 > - Canlı akışta P alarmı, S dalgasından medyan 4.6 s önce. Orta (MMI V) ve daha güçlü sarsıntılarda depremlerin %98-100'ünde alarm.
 > - Model gecikmesi 2.37 ms; A53 CPU'ya göre 8.5 kat hızlı.
-> - **Yanlış alarm, kör ölçüm:** saatte 1.1. Ölçüm, kurallar dondurulduktan sonra modelin hiç görmediği ikinci bir kartta kaydedilen 162 dakikada, canlı demonun adım zamanlamasıyla yapıldı.
-> - Resmî aracın sabit adımlı taraması, test oturumunun 63.5 dakikalık kaydında 0 yanlış alarm buluyor. Canlı zamanlamayla aynı kayıtta oran saatte 2.8 ([Adım zamanlamasına duyarlılık](#adım-zamanlamasına-duyarlılık)).
+> - **Yanlış alarm, kör ölçüm:** kurallar dondurulduktan sonra, modelin hiç görmediği ikinci bir kartta kaydedilen 162 dakikada 1 yanlış alarm. Adım ızgarasının başlangıcına göre ortalama saatte 0.56.
+> - Test oturumunun 63.5 dakikalık kaydında resmî tarama 0 yanlış alarm buluyor; ızgara başlangıcına göre ortalama saatte 0.47.
+> - Canlı demo resmî taramayla aynı sabit 0.5 s zaman ızgarasında çalışır. Bu, 18.12.2026'da bulduğumuz bir zayıflığın düzeltmesi ([Adım zamanlamasına duyarlılık](#adım-zamanlamasına-duyarlılık)).
 >
 > Ayrıntı: [Sonuçlar](#sonuçlar).
 
@@ -19,8 +20,8 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 | P F1 0.838, C7x 2.37 ms, CPU'ya göre 8.5 kat | `docs/kart_olcumu_20261218/sonuc.json` ve `durum.json` (resmî araç, commit `b7c0177`, commit dışı değişiklik yok) |
 | Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261218/calistirma.log` |
 | C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`), `docs/kart_olcumu_20261218/tahminler.csv`, `training/README.md` "Nicemleme" |
-| Kör ölçüm, ikinci kart: sabit adımla 162 dakikada 1 yanlış alarm, canlı zamanlamayla saatte 1.1 | `docs/kor_olcum_20261218.json`, `docs/canli_zamanlama_20261218.json`, `training/surekli_alarm.py` |
-| Yanlış alarmın adım zamanlamasına bağlı olduğu | `docs/zamanlama_duyarliligi_20261218.json` |
+| Kör ölçüm, ikinci kart: 162 dakikada 1 yanlış alarm | `docs/kor_olcum_20261218.json`, `training/surekli_alarm.py` |
+| Yanlış alarmın adım zamanlamasına bağlılığı, ızgara başlangıcına göre ortalama | `docs/zamanlama_duyarliligi_20261218.json`, `docs/canli_zamanlama_20261218.json` |
 | Canlı uyarı süresi ve şiddete göre alarm oranı | `docs/akis_uyari_20261218.json`, `training/akis_uyari.py` |
 | Test verisi eğitimde kullanılmadı | `test-seti/README.md` (olaylar `source_id`'ye göre ayrık, ayrı gürültü oturumu), `training/README.md` |
 
@@ -159,7 +160,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 | P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.88 / 0.91 | 0.57 / 0.88 / 0.91 | — |
 | Yanlış alarm, 128 gürültü ve darbe penceresi | 1 pencere (saatte 0.94) | 1 pencere | — |
 | Yanlış alarm, oturum B'nin sürekli kaydı (taranan 63.5 dk), sabit 0.5 s adım | 0 | 0 | — |
-| **Aynı kayıt, canlı demonun adım zamanlaması** ([ayrıntı](#adım-zamanlamasına-duyarlılık)) | — | **saatte 2.8** | — |
+| Aynı kayıt, adım ızgarasının 10 farklı başlangıcının ortalaması ([ayrıntı](#adım-zamanlamasına-duyarlılık)) | — | saatte 0.47 | — |
 
 | Hız (kartta) | C7x/MMA | A53 CPU |
 |---|---|---|
@@ -212,7 +213,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - C: 74.5 dakikada 0 yanlış alarm.
   - D: 87.5 dakikada 1 yanlış alarm. Alarm sıradan gürültüde çıktı (çevresindeki 40 saniyede tepe ivme 5 mg altında); P olasılığı eşiği ancak aştı (0.51, eşik 0.5).
   - Toplam: 162 dakikada 1 yanlış alarm, saatte 0.37.
-  - **Canlı demonun adım zamanlamasıyla:** C'de saatte 0.8, D'de saatte 1.4; toplam **saatte 1.1**. Canlı kullanımı temsil eden değer bu (aşağıda).
+  - **Izgara başlangıcına göre ortalama** (10 başlangıç): C'de 0, D'de saatte 1.0; toplam saatte 0.56. Bu değer, canlı demonun beklenen oranıdır (aşağıda).
   - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi. Taramalar CPU'da yapıldı.
 - **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
@@ -221,7 +222,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı.
   - Kayıt 66.7 dakika ama kayıt aracının eski sürümü yüzünden 5 kısa boşluk içeriyor (toplam 11.7 s). İlk 30 saniye ve boşluğa denk gelen pencereler atlandığı için 63.5 dakika taranıyor.
   - Bu ölçümdeki 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
-  - Bu 0, sabit adım zamanlamasına da bağlı. Canlı demonun zamanlamasıyla aynı kayıtta saatte 2.8 yanlış alarm çıkıyor (aşağıda).
+  - Bu 0, adım ızgarasının başlangıcına da bağlı. 10 farklı başlangıcın ortalaması saatte 0.47 (aşağıda).
 - **İlk model:** ezberleyen ilk model aynı test setinde P F1 0.708 ve saatte 73 yanlış alarm verdi.
 - **Canlı akışta S tahmini:**
   - Model, P'nin kodasındaki güçlü bir ikincil fazı da yaklaşık 0.6 olasılıkla S sayabiliyor; gerçek S'ye 0.9 civarı veriyor.
@@ -260,7 +261,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 
 ### Adım zamanlamasına duyarlılık
 
-Bu zayıflığı 18.12.2026'da kendimiz bulduk. Eşik, kural ve model bu bulguya bakılarak değiştirilmedi.
+Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar kuralı ve model değişmedi.
 
 - **Gözlem:** sürekli kayıt taraması sabit 0.5 s adımla yapılıyor. İlk adım 0.01 s kaydırılınca sonuç değişiyor (`docs/zamanlama_duyarliligi_20261218.json`, 10 kaydırma):
   - B: 0.00, 0.02, 0.04... s kaydırmada 0 alarm; 0.01, 0.03... s kaydırmada 51.7. dakikada 1 alarm.
@@ -269,22 +270,25 @@ Bu zayıflığı 18.12.2026'da kendimiz bulduk. Eşik, kural ve model bu bulguya
   - Girdi tek sayıda örnek kayınca ilk katman farklı örnekleri görür ve çıktı biraz değişir.
   - Eşiğe yakın gürültü bölgelerinde (P olasılığı 0.48-0.55) bu fark alarmı belirler.
   - Sabit 0.5 s adım (50 örnek, çift sayı) bütün tarama boyunca aynı hizalama grubunda kalır.
-- **Canlı demoda:** her adım, önceki adımdan 0.5 s sonra gelen ilk IMU bloğuyla atılır (okuma aralığı 50 ms). Pencere son örneğe hizalanır. Böylece hizalama adımdan adıma değişir ve eşiğe yakın bir bölge birçok farklı hizalamayla denenir.
-- **Ölçüm:** `training/surekli_alarm.py --canli-tohum 0 1 2 3 4` bu zamanlamayı 5 rastgele tohumla taklit eder (`docs/canli_zamanlama_20261218.json`, CPU):
+- **Canlı demodaki sorun:** her adım, önceki adımdan 0.5 s sonra gelen ilk IMU bloğuyla atılıyordu (okuma aralığı 50 ms). Pencere son örneğe hizalanıyordu. Böylece hizalama adımdan adıma kayıyor, eşiğe yakın bir bölge birçok farklı hizalamayla deneniyordu.
+  - `training/surekli_alarm.py --canli-tohum` bu eski zamanlamayı 5 rastgele tohumla taklit eder (`docs/canli_zamanlama_20261218.json`).
+  - Sonuç: B'de saatte 2.8, kör C+D'de saatte 1.1 yanlış alarm. Gerçek `canli.py` dosyadan oynatılınca aynı anlarda alarm çıktı.
+- **Düzeltme:** canlı demo artık resmî taramayla aynı sabit ızgarada çalışıyor (`canli.py`).
+  - Adımlar akış başından itibaren tam 0.5 s aralıklı anlarda atılır. Pencere o ana kadarki örneklerle kurulur.
+  - Doğrulama: üç kayıt düzeltilmiş `canli.py` ile oynatıldı. Canlı şeridin kararları resmî taramayla aynı: C'de 0, D'de 65.7. dakikada 1. B'de yalnız kayıt boşluğuna denk gelen bir alarm var; oynatma boşlukları atlamıyor, tarama atlıyor.
+  - Yapay deprem eklenen kopya şeritte P ve S yine yakalanıyor.
+- **Beklenen oran:** canlı akışta ızgaranın başlangıcı rastgeledir. Bu yüzden beklenen değer, 10 başlangıcın ortalamasıdır:
 
-  | Kayıt | Sabit 0.5 s adım (resmî tarama) | Canlı demonun zamanlaması, 5 tohum |
-  |---|---|---|
-  | B, test (63.5 dk) | 0 | saatte 2.8 (her tohumda 3 alarm) |
-  | C, kör (74.5 dk) | 0 | saatte 0.8 |
-  | D, kör (87.5 dk) | 1 (saatte 0.7) | saatte 1.4 |
-  | **C+D, kör (162 dk)** | saatte 0.37 | **saatte 1.1** |
+  | Kayıt | Resmî tarama (tek başlangıç) | 10 başlangıcın ortalaması (düzeltilmiş demo) | Eski demo zamanlaması |
+  |---|---|---|---|
+  | B, test (63.5 dk) | 0 | saatte 0.47 | saatte 2.8 |
+  | C, kör (74.5 dk) | 0 | 0 | saatte 0.8 |
+  | D, kör (87.5 dk) | 1 | saatte 1.0 | saatte 1.4 |
+  | **C+D, kör (162 dk)** | saatte 0.37 | **saatte 0.56** | saatte 1.1 |
 
-- **Doğrulama:** üç kayıt, gerçek `canli.py` koduyla dosyadan oynatıldı; canlı şeritte aynı anlarda alarm çıktı. B'de bunlara ek olarak kayıt boşluğuna denk gelen bir alarm var, çünkü oynatma boşlukları atlamıyor.
-- **Anlamı:** canlı kullanımı temsil eden değer, saatte yaklaşık 1 yanlış alarm. 56 saniyelik demo için bu yaklaşık %2 olasılık. Resmî aracın B'deki 0'ı sabit zamanlamanın sonucudur.
-- **Olası çözümler:**
-  - kaydırmaya dayanıklı model: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma;
-  - birkaç hizalamanın çıktısının ortalaması.
-  - İkisi de yalnız geliştirme verisiyle ayarlanmalı ve yeni bir kör kayıtla sınanmalı. B, C ve D artık bu amaçla kör sayılmaz.
+- **Sınır:** düzeltme B, C ve D görüldükten sonra yapıldı; bu kayıtlar düzeltme için kör sayılmaz.
+  - Düzeltmenin kör sınaması, bu commit'ten sonra kaydedilecek yeni bir oturumla yapılacak.
+  - Kalıcı çözüm kaydırmaya dayanıklı bir model olur: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma. Bu, yalnız geliştirme verisiyle ayarlanıp yeni bir kör kayıtla sınanmalı.
 
 ## Demo videosu
 

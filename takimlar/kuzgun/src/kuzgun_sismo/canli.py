@@ -326,25 +326,33 @@ def main(argv: list[str] | None = None) -> int:
                                    altgraf_sayisi(args.artifacts))
                         sonraki_tampon = simdi + args.adim
                     continue
-                sonraki = simdi + args.adim
-                t = np.fromiter(tampon_t, dtype=np.float64)
-                x = np.array(tampon_x, dtype=np.float64)
-                pencere_bas = simdi - ayarlar.PENCERE_SN + 1 / ayarlar.ORNEKLEME_HZ
+                # Sabit zaman ızgarası: adımlar akış başından itibaren tam 0.5 s aralıklı anlardadır ve pencere
+                # o ana kadarki örneklerle kurulur (surekli.kayit_tara ile aynı). Pencere son gelen örneğe
+                # hizalansaydı hizalama adımdan adıma kayardı. Model 2 adımlı evrişimler yüzünden bir örneklik
+                # kaymaya duyarlı olduğundan, eşiğe yakın gürültü bölgeleri birçok hizalamayla denenir ve yanlış
+                # alarm artardı (README, "Adım zamanlamasına duyarlılık"). Geride kalınırsa sonraki bloklarda
+                # atlanan adımlar sırayla işlenir.
+                adim_an = sonraki
+                sonraki = adim_an + args.adim
+                son = int(np.searchsorted(np.fromiter(tampon_t, dtype=np.float64), adim_an, side="right"))
+                t = np.fromiter(tampon_t, dtype=np.float64)[:son]
+                x = np.array(tampon_x, dtype=np.float64)[:son]
+                pencere_bas = adim_an - ayarlar.PENCERE_SN + 1 / ayarlar.ORNEKLEME_HZ
                 canli_x = onislem.yeniden_ornekle(t, x, baslangic_sn=pencere_bas, ornek_sayisi=ayarlar.PENCERE_ORNEK)
                 ek = sum(e.degeri(t) for e in enjeksiyonlar) if enjeksiyonlar else 0.0
                 kopya_x = onislem.yeniden_ornekle(t, x + ek, baslangic_sn=pencere_bas, ornek_sayisi=ayarlar.PENCERE_ORNEK)
-                etkin = next((e for e in reversed(enjeksiyonlar) if e.baslangic <= simdi), None)
+                etkin = next((e for e in reversed(enjeksiyonlar) if e.baslangic <= adim_an), None)
                 for serit, veri, gercek in ((canli, canli_x, None), (kopya, kopya_x, etkin)):
                     logit, model_ms = calistirici.zamanla(onislem.model_girdisi(veri))
                     o = onislem.softmax_siniflar(logit)
                     serit.son_ivme = veri
                     onceki = len(gunluk)
-                    serit.guncelle(o, pencere_bas, simdi, ayarlar.P_ESIK, ayarlar.S_ESIK, gunluk, gercek)
+                    serit.guncelle(o, pencere_bas, adim_an, ayarlar.P_ESIK, ayarlar.S_ESIK, gunluk, gercek)
                     yeni = " | ".join(m for _, m in gunluk[onceki:])
-                    yaz.writerow([round(simdi - bas, 2), serit.ad, round(float(o[1].max()), 4),
+                    yaz.writerow([round(adim_an - bas, 2), serit.ad, round(float(o[1].max()), 4),
                                   round(float(o[2].max()), 4), round(model_ms, 3), yeni])
                     if args.ekransiz and yeni:
-                        print(f"{simdi - bas:6.1f} s  {yeni}", flush=True)
+                        print(f"{adim_an - bas:6.1f} s  {yeni}", flush=True)
                 if not args.ekransiz:
                     ciz((canli, kopya), gunluk, calistirici, model_ms, simdi, bas, enjeksiyonlar, pga_ust)
                 if args.sure and simdi - bas >= args.sure:
