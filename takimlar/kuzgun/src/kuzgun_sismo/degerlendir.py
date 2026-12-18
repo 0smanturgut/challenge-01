@@ -46,6 +46,22 @@ def modeli_calistir(calistirici: Calistirici, ornekler, girdiler):
     return sonuclar
 
 
+def c7x_durumu(ana, artifacts) -> list[str]:
+    """Hızlandırıcının kullanılıp kullanılmadığını, günlükte gözden kaçmayacak biçimde anlatan satırlar."""
+    if ana.tidl_aktif:
+        return [f"[kuzgun] C7x/MMA KULLANILDI: evet ({altgraf_sayisi(artifacts)} TIDL alt grafı, "
+                f"sonuc.json ek_metrikler.tidl_aktif = 1)"]
+    neden = ana.tidl_hatasi or "TIDLExecutionProvider bu ortamda yok (root ve `source /opt/t3-edgeai-env` gerekli)"
+    return [
+        "!" * 78,
+        "!! UYARI: C7x/MMA HIZLANDIRICISI KULLANILAMADI. MODEL A53 CPU'DA ÇALIŞTI.",
+        "!! Gecikme ve FPS CPU değerleridir. sonuc.json ek_metrikler.tidl_aktif = 0.",
+        f"!! Neden: {neden[:200]}",
+        "!! Doğru sonuçlar (aynı model, aynı test seti) README'deki 'Jüri için' kutusunda.",
+        "!" * 78,
+    ]
+
+
 def _say(sayac: metrik.FazSayaci, gercek, tahmin) -> tuple[bool, tuple[int, int, int]]:
     """Pencereyi sayaca ekler; eşleşmeyi ve bu pencerenin (dp, yp, yn) katkısını döndürür (bootstrap için)."""
     once = (sayac.dp, sayac.yp, sayac.yn)
@@ -107,10 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     ana = Calistirici(args.model, args.artifacts, saglayici=args.saglayici)
     print(f"[kuzgun] sağlayıcı: {ana.saglayici}  etkin: {ana.etkin_saglayicilar}  "
           f"TIDL alt graf: {altgraf_sayisi(args.artifacts) if ana.tidl_aktif else 0}")
-    if args.saglayici == "otomatik" and not ana.tidl_aktif:
-        print("[kuzgun] UYARI: hızlandırıcı kullanılamadı, model CPU'da çalışıyor", file=sys.stderr)
-        if ana.tidl_hatasi:
-            print(f"[kuzgun] TIDL oturumu açılamadı: {ana.tidl_hatasi}", file=sys.stderr)
+    for satir in c7x_durumu(ana, args.artifacts):
+        print(satir, file=sys.stderr if not ana.tidl_aktif else sys.stdout, flush=True)
 
     sonuclar = modeli_calistir(ana, ornekler, girdiler)
     p, s, p_eslesme, pga, gurultu_alarm, gurultu_sayisi, p_pencere, s_pencere, uyari = \
@@ -210,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
                           round(m_ms, 3)])
 
     print(json.dumps(sonuc, ensure_ascii=False, indent=2))
+    # Günlüğün sonunda da: uzun çıktıda başta yazılan uyarı kaybolmasın
+    for satir in c7x_durumu(ana, args.artifacts):
+        print(satir, file=sys.stderr if not ana.tidl_aktif else sys.stdout, flush=True)
     return 0
 
 

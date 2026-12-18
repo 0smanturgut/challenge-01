@@ -25,6 +25,32 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 | Canlı uyarı süresi ve şiddete göre alarm oranı | `docs/akis_uyari_20261218.json`, `training/akis_uyari.py` |
 | Test verisi eğitimde kullanılmadı | `test-seti/README.md` (olaylar `source_id`'ye göre ayrık, ayrı gürültü oturumu), `training/README.md` |
 
+**Jüri için: ölçümü tekrarlama ve C7x'i doğrulama**
+
+```bash
+# Kartta, repo kök dizininde (referans ortam: /opt/t3-edgeai-env ve t3-gem-o1-edgeai kurulu)
+sudo python3 olcum/calistir.py --takim kuzgun
+```
+
+- **Süre:** yaklaşık 1.5 dakika (18.12.2026 ölçümünde `calistirma_sn` 91).
+- **Beklenen sonuç** (`sonuc.json`, 18.12.2026, o1-03):
+  - `metrik_degeri` 0.838, `gecikme_ort_ms` yaklaşık 2.4;
+  - `ek_metrikler`: `tidl_aktif` 1, `c7x_altgraf_sayisi` 1, `cpu_p_f1` 0.838, `hizlanma_kat` yaklaşık 8.5.
+- **C7x'in kullanıldığını üç yoldan doğrulayabilirsiniz:**
+  - `tidl_aktif` 1. Günlükte `sağlayıcı: tidl ... TIDL alt graf: 1` ve `C7x/MMA KULLANILDI: evet` satırları görünür.
+  - `gecikme_ort_ms` (C7x, ~2.4 ms) ile `cpu_gecikme_ort_ms` (aynı model A53'te, ~20 ms) arasındaki fark.
+  - `c7x_islem_ort_ms`: TI'ın kendi sayacıyla C7x'teki işlem süresi (~1.4 ms).
+- **`tidl_aktif` 0 çıkarsa:** model CPU'da çalışmıştır. Günlüğün başında ve sonunda "!!" ile başlayan bir uyarı nedeni yazar.
+  - En olası neden: kartta `t3-gem-o1-edgeai` ya da `/opt/t3-edgeai-env` yok. Denediğimiz uzaktan erişim kartlarında böyleydi.
+  - Bu durumda sisteme bir şey kurmadan aynı ölçüm şöyle alınır (ayrıntı: [Ölçüm ortamı](#sonuçlar)):
+
+    ```bash
+    bash takimlar/kuzgun/src/araclar/edgeai_kullanici_alani.sh      # ~/kuzgun/eai altına açar, root gerekmez
+    sudo env LD_LIBRARY_PATH=$HOME/kuzgun/eai/usr/lib PYTHONPATH=$HOME/kuzgun/eai/py \
+        python3 olcum/calistir.py --takim kuzgun
+    ```
+- **Canlı demo:** `bash takimlar/kuzgun/src/araclar/demo.sh`. Önce IMU ile C7x'i sınar ve `IMU :`, `C7x :` ve `SONUÇ: hazır` satırlarını yazar; ardından Enter bekler.
+
 ## Problem ve kullanım senaryosu
 
 Deprem erken uyarısı, yıkıcı S dalgası gelmeden önce daha hızlı ama zayıf olan P dalgasını yakalamaya
@@ -250,6 +276,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Ayrıntı: `training/README.md`, "Nicemleme".
 - **Ölçüm ortamı:**
   - **Kartlardaki durum:** Denediğimiz iki uzaktan erişim kartında (o1-01, o1-03) `t3-gem-o1-edgeai` ve bağımlılıkları kurulu değildi; `/opt/t3-edgeai-env` dosyası da yoktu. C7x'ler ise Edge AI yazılımıyla (`vision_apps_eaik`) çalışıyordu.
+  - **T3'ün açıklaması:** forumdaki resmî yanıta göre uzaktan erişim kartları genel amaçlı erişime açık olduğu için temiz imajda Edge AI paketi bulunmuyor; takımlar paketleri randevu sırasında kendileri kurabiliyor (community.t3gemstone.org, konu 1076). Biz sistem paketlerine dokunmamak için aşağıdaki kullanıcı alanı yöntemini seçtik.
   - **Yöntem:** Sisteme paket kurmadan, T3'ün apt deposundaki resmî paketleri `apt-get download` ile indirdik ve home klasörüne açtık: `arm-tidl-j722s`, `libti-vision-apps-j722s`, `t3-onnxruntime`, `ti-rpmsg-char` ve `t3-gem-o1-edgeai` içindeki `onnxruntime_tidl` tekerleği. Root gerekmez. Paket listesi de ayrı bir klasöre indirilir; sistemin apt durumu, imaj ve overlay değişmez. Betik 18.12.2026'da o1-03'te boş bir klasöre baştan kuruldu ve C7x'te doğrulandı.
   - **Çalıştırma:** Ölçüm `LD_LIBRARY_PATH` ve `PYTHONPATH` ile bu kopyaya yönlendirildi; adımlar `src/araclar/edgeai_kullanici_alani.sh` içinde. Referans ortamda aynı kitaplıklar sistem yollarındadır.
   - **Kartlar arası fark:** o1-01'de aynı yöntemle TIDL oturumu açılırken süreç çöktü (çıkış kodu -11, nedeni belirlenemedi); o1-03'te çalıştı.

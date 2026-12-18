@@ -19,6 +19,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import os
+import resource
 import shutil
 import sys
 import time
@@ -280,6 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     # repo dışına: çalıştırma takım klasöründe izlenmeyen dosya bırakmasın (ölçüm aracı bunu commit dışı değişiklik sayar)
     ap.add_argument("--kayit", default="/tmp/kuzgun_canli_gunluk.csv")
     ap.add_argument("--ekransiz", action="store_true", help="ekran yerine yalnız günlük satırları yaz")
+    ap.add_argument("--ozet-json", help="kaynak kullanımı özeti (A53 CPU yükü, model ve adım süreleri) JSON dosyası")
     args = ap.parse_args(argv)
 
     calistirici = Calistirici(args.model, args.artifacts, saglayici=args.saglayici)
@@ -301,6 +305,12 @@ def main(argv: list[str] | None = None) -> int:
     sonraki_tampon = 0.0
     model_ms = 0.0
     pga_ust = max(pgalar) if pgalar else 100.0
+    # Kaynak kullanımı: oturum açılışı dışarıda kalsın diye akış başından ölçülür. getrusage tüm iş
+    # parçacıklarının (ORT'nin TIDL ve CPU iş parçacıkları dahil) A53 CPU süresini verir.
+    model_sureleri: list[float] = []
+    adim_sureleri: list[float] = []
+    ru0 = resource.getrusage(resource.RUSAGE_SELF)
+    duvar0 = time.monotonic()
 
     with open(args.kayit, "w", newline="", encoding="utf-8") as f:
         yaz = csv.writer(f)
@@ -334,6 +344,7 @@ def main(argv: list[str] | None = None) -> int:
                 # atlanan adımlar sırayla işlenir.
                 adim_an = sonraki
                 sonraki = adim_an + args.adim
+                adim_bas = time.perf_counter()
                 son = int(np.searchsorted(np.fromiter(tampon_t, dtype=np.float64), adim_an, side="right"))
                 t = np.fromiter(tampon_t, dtype=np.float64)[:son]
                 x = np.array(tampon_x, dtype=np.float64)[:son]
@@ -344,6 +355,7 @@ def main(argv: list[str] | None = None) -> int:
                 etkin = next((e for e in reversed(enjeksiyonlar) if e.baslangic <= adim_an), None)
                 for serit, veri, gercek in ((canli, canli_x, None), (kopya, kopya_x, etkin)):
                     logit, model_ms = calistirici.zamanla(onislem.model_girdisi(veri))
+                    model_sureleri.append(model_ms)
                     o = onislem.softmax_siniflar(logit)
                     serit.son_ivme = veri
                     onceki = len(gunluk)
@@ -353,13 +365,39 @@ def main(argv: list[str] | None = None) -> int:
                                   round(float(o[2].max()), 4), round(model_ms, 3), yeni])
                     if args.ekransiz and yeni:
                         print(f"{adim_an - bas:6.1f} s  {yeni}", flush=True)
+                adim_sureleri.append((time.perf_counter() - adim_bas) * 1000)
                 if not args.ekransiz:
                     ciz((canli, kopya), gunluk, calistirici, model_ms, simdi, bas, enjeksiyonlar, pga_ust)
                 if args.sure and simdi - bas >= args.sure:
                     break
         except KeyboardInterrupt:
             pass
+    ru1 = resource.getrusage(resource.RUSAGE_SELF)
+    duvar = time.monotonic() - duvar0
+    cpu_s = (ru1.ru_utime - ru0.ru_utime) + (ru1.ru_stime - ru0.ru_stime)
+    ozet = {
+        "saglayici": calistirici.saglayici,
+        "kaynak": "imu" if args.kaynak == "imu" else Path(args.kaynak).name,
+        "ekransiz": bool(args.ekransiz),
+        "sure_s": round(duvar, 1),
+        "adim_sayisi": len(adim_sureleri),
+        "cekirdek_sayisi": os.cpu_count(),
+        # bir çekirdeğin yüzdesi; tüm A53 kümesine oranı için çekirdek sayısına bölünür
+        "a53_cpu_yuzde_tek_cekirdek": round(100 * cpu_s / duvar, 1) if duvar > 0 else 0.0,
+        "a53_cpu_yuzde_tum_cekirdekler": round(100 * cpu_s / duvar / (os.cpu_count() or 1), 1) if duvar > 0 else 0.0,
+        "model_ms_p50": round(float(np.percentile(model_sureleri, 50)), 3) if model_sureleri else None,
+        "model_ms_p95": round(float(np.percentile(model_sureleri, 95)), 3) if model_sureleri else None,
+        "model_ms_maks": round(float(np.max(model_sureleri)), 3) if model_sureleri else None,
+        "adim_ms_p50": round(float(np.percentile(adim_sureleri, 50)), 2) if adim_sureleri else None,
+        "adim_ms_p95": round(float(np.percentile(adim_sureleri, 95)), 2) if adim_sureleri else None,
+    }
     print(f"\nBitti. Adım kayıtları: {args.kayit}")
+    if model_sureleri:
+        print(f"Kaynak kullanımı ({'C7x' if calistirici.saglayici == 'tidl' else 'CPU'}): A53 CPU yükü "
+              f"%{ozet['a53_cpu_yuzde_tum_cekirdekler']} ({ozet['cekirdek_sayisi']} çekirdeğin), model "
+              f"p50 {ozet['model_ms_p50']} ms / p95 {ozet['model_ms_p95']} ms, adım (2 şerit) p95 {ozet['adim_ms_p95']} ms")
+    if args.ozet_json:
+        Path(args.ozet_json).write_text(json.dumps(ozet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for an, mesaj in gunluk:
         print(f"  {an - (bas or 0):6.1f} s  {mesaj}")
     return 0
