@@ -16,6 +16,6 @@ Kişisel veri içermez: yalnızca masadaki kartın titreşimi. Tam SHA-256 özet
 
   ```bash
   PYTHONPATH=src python3 training/surekli_alarm.py --saglayici cpu \
-      --kayit docs/kayitlar/imu_C_20261218_085432.npz docs/kayitlar/imu_D_20261218_101738.npz \
+      --kayit docs/kayitlar/imu_C_20261218_085432.npz docs/kayitlar/imu_D_20261218_101738.npz docs/kayitlar/imu_E_20261218_190110.npz \
       --kaydirma 0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09
   ```

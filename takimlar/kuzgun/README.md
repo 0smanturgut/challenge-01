@@ -7,7 +7,8 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 > - P F1 0.838 (%95 güven aralığı 0.79-0.88); C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
 > - Canlı akışta P alarmı, S dalgasından medyan 4.6 s önce. Orta (MMI V) ve daha güçlü sarsıntılarda depremlerin %98-100'ünde alarm.
 > - Model gecikmesi 2.37 ms; A53 CPU'ya göre 8.5 kat hızlı.
-> - **Yanlış alarm, kör ölçüm:** kurallar dondurulduktan sonra, modelin hiç görmediği ikinci bir kartta kaydedilen 162 dakikada 1 yanlış alarm. Adım ızgarasının başlangıcına göre ortalama saatte 0.56.
+> - **Yanlış alarm, kör ölçüm:** kurallar dondurulduktan sonra, modelin hiç görmediği iki kartta kaydedilen üç oturumda (251.5 dk) 1 yanlış alarm. Adım ızgarasının başlangıcına göre ortalama saatte 0.36.
+> - Son kör kayıt (E, üçüncü kart, 89.5 dk) zamanlama düzeltmesinden sonra alındı ve plan kayıttan önce yazıldı: 10 başlangıcın hepsinde 0 yanlış alarm.
 > - Test oturumunun 63.5 dakikalık kaydında resmî tarama 0 yanlış alarm buluyor; ızgara başlangıcına göre ortalama saatte 0.47.
 > - Canlı demo resmî taramayla aynı sabit 0.5 s zaman ızgarasında çalışır. Bu, 18.12.2026'da bulduğumuz bir zayıflığın düzeltmesi ([Adım zamanlamasına duyarlılık](#adım-zamanlamasına-duyarlılık)).
 >
@@ -20,7 +21,8 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 | P F1 0.838, C7x 2.37 ms, CPU'ya göre 8.5 kat | `docs/kart_olcumu_20261218/sonuc.json` ve `durum.json` (resmî araç, commit `b7c0177`, commit dışı değişiklik yok) |
 | Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261218/calistirma.log` |
 | C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`), `docs/kart_olcumu_20261218/tahminler.csv`, `training/README.md` "Nicemleme" |
-| Kör ölçüm, ikinci kart: 162 dakikada 1 yanlış alarm | `docs/kor_olcum_20261218.json`, `training/surekli_alarm.py`; ham kayıtlar ve SHA-256: `docs/kayitlar/` |
+| Kör ölçüm, iki kart, üç oturum: 251.5 dakikada 1 yanlış alarm | `docs/kor_olcum_20261218.json` (C, D), `docs/kor_sinama_E_20261218.json` (E), `training/surekli_alarm.py`; ham kayıtlar ve SHA-256: `docs/kayitlar/` |
+| Gerçek ivmeölçer kayıtlarında P F1 0.771 (STA/LTA 0.456) | `docs/hn_sinama_20261218.json`, `training/instance_hn.py` |
 | Yanlış alarmın adım zamanlamasına bağlılığı, ızgara başlangıcına göre ortalama | `docs/zamanlama_duyarliligi_20261218.json`, `docs/canli_zamanlama_20261218.json` |
 | Canlı uyarı süresi ve şiddete göre alarm oranı | `docs/akis_uyari_20261218.json`, `training/akis_uyari.py` |
 | Test verisi eğitimde kullanılmadı | `test-seti/README.md` (olaylar `source_id`'ye göre ayrık, ayrı gürültü oturumu), `training/README.md` |
@@ -250,6 +252,9 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - D: 87.5 dakikada 1 yanlış alarm. Alarm sıradan gürültüde çıktı (çevresindeki 40 saniyede tepe ivme 5 mg altında); P olasılığı eşiği ancak aştı (0.51, eşik 0.5).
   - Toplam: 162 dakikada 1 yanlış alarm, saatte 0.37.
   - **Izgara başlangıcına göre ortalama** (10 başlangıç): C'de 0, D'de saatte 1.0; toplam saatte 0.56. Bu değer, canlı demonun beklenen oranıdır (aşağıda).
+- **Üçüncü kart, oturum E (18.12.2026 akşamı, o1-05):** plan ve tarama komutu kayıttan önce yazıldı; dosyanın SHA-256'sı analizden önce repoya girdi (aşağıda, "Kör sınama planı").
+  - 89.5 dakikada 0 yanlış alarm; ızgaranın 10 başlangıcının hepsinde de 0. P olasılığının %99'luk değeri 0.22-0.24.
+  - Üç kör kayıt birlikte (C+D+E, 251.5 dk): tek başlangıçta saatte 0.24, 10 başlangıcın ortalaması saatte 0.36.
   - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi. Taramalar CPU'da yapıldı.
 - **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
@@ -349,6 +354,8 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
   | C, kör (74.5 dk) | 0 | 0 | saatte 0.8 |
   | D, kör (87.5 dk) | 1 | saatte 1.0 | saatte 1.4 |
   | **C+D, kör (162 dk)** | saatte 0.37 | **saatte 0.56** | saatte 1.1 |
+  | E, kör, üçüncü kart (89.5 dk) | 0 | 0 | — |
+  | **C+D+E, kör (251.5 dk)** | saatte 0.24 | **saatte 0.36** | — |
 
 - **Sınır:** düzeltme B, C ve D görüldükten sonra yapıldı; bu kayıtlar düzeltme için kör sayılmaz.
   - **Kör sınama planı** (kayıt alınmadan önce yazıldı):
@@ -358,6 +365,7 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
     - Tarama: `training/surekli_alarm.py --kaydirma 0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09`, model, eşik ve kural `bef7ea0`'daki gibi.
     - Raporlanacak: tek başlangıçlı tarama ve 10 başlangıcın ortalaması (saatlik yanlış alarm), sonuç ne olursa olsun.
     - Kayıt alındı (analizden önce yazıldı): o1-05, 19:01-20:31, 90.0 dakika, 558.807 örnek, FIFO taşması 0. SHA-256 `0bff4291750dcb507ce62b2010bb47232c4a7fdde61fbfcecbbce333c1e1a56a`; dosya `docs/kayitlar/` altında.
+    - **Sonuç (18.12.2026 20:36):** tek başlangıçlı taramada 89.5 dakikada 0 yanlış alarm; 10 başlangıcın hepsinde 0 (toplam 895 dk). Ham sonuç: `docs/kor_sinama_E_20261218.json`. E, demo zamanlaması düzeltmesi için de kördür.
   - Kalıcı çözüm kaydırmaya dayanıklı bir model olur: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma. Bu, yalnız geliştirme verisiyle ayarlanıp yeni bir kör kayıtla sınanmalı.
 
 ## Demo videosu
@@ -402,10 +410,11 @@ Yarışmada yaptıklarımız:
 
 - **Model:** SismoNet-Lite, TIDL'ın desteklediği katmanlarla (yalnız Conv, Relu ve Add) tasarlandı ve sıfırdan eğitildi. Ağın tamamı tek alt graf olarak C7x'te çalışır.
 - **Sensör sürücüsü:** ICM-20948 için kullanıcı alanında çalışan SPI sürücüsü (`src/kuzgun_sismo/imu/`). İmaja ve overlay'e dokunmaz.
-- **Kart gürültüsü:** kartın kendi sensörüyle dört oturum kaydedildi, toplam 275 dakika:
+- **Kart gürültüsü:** kartın kendi sensörüyle beş oturum kaydedildi, toplam 365 dakika:
   - A, 45 dk: eğitim;
   - B, 67 dk: test;
-  - C, 75 dk ve D, 88 dk: ikinci kartta kör ölçüm.
+  - C, 75 dk ve D, 88 dk: ikinci kartta kör ölçüm;
+  - E, 90 dk: üçüncü kartta, önceden yazılmış planla kör sınama.
 - **Test seti:** STEAD test depremleri, eğitimde hiç kullanılmamış B oturumunun gürültüsüne eklendi. Olaylar kaynağa göre eğitimden ayrık.
 - **Nicemleme bulgusu:** kalibrasyon en yüksek genlikli pencerelerle yapılınca C7x çıktısı CPU ile örtüştü; P F1 farkı 0.
 - **Kurulum betiği:** Edge AI paketleri eksik olan uzaktan erişim kartlarında, sisteme paket kurmadan C7x'i çalıştırır (`src/araclar/edgeai_kullanici_alani.sh`).
