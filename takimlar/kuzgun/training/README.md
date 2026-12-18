@@ -186,6 +186,29 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - Ölçütler sağlanmazsa model 2 kalır; deney "denendi, alınmadı" diye buraya yazılır.
 - Sağlanırsa 20.12.2026'da resmî ölçüm yenilenir. B, C, D ve E sonuçları, iyi ya da kötü, iki model için de raporlanır.
 
+**Sonuç (18.12.2026 22:05): iki aday da reddedildi, repoda model 2 kaldı.**
+- Eğitim tarifi model 2 ile aynı (30 dönem × 1200 adım, tohum 11, A gürültüsü 0:0.8). Adaylar RunPod A4000'de paralel eğitildi.
+- Eğitim içi geliştirme ölçümü (3000 pencere) yalnız bilgi içindir: P F1 model 2'de 0.726 (dönem 24), bulanık adayda 0.718 (27), tutarlılık adayında 0.715 (26).
+
+| Ölçüt | Gereken | Aday 1: bulanık (blur-pool) | Aday 2: tutarlılık kaybı |
+|---|---|---|---|
+| 1. Geliştirme kümesi (600 pencere, CPU) P / S F1 | en az 0.814 / 0.891 | 0.825 / 0.893, geçti | 0.819 / **0.876, geçmedi** |
+| 2. Kaydırma farkının medyanı (model 2: 0.0185) | en çok 0.0093 | **0.0139 (%25 azalma), geçmedi** | **0.0098 (%47 azalma), geçmedi** |
+| 2. En az bir kaydırmada eşiği aşan gürültü penceresi | en çok 0 | 0, geçti | 0, geçti |
+| 3. A'da 10 başlangıçta yanlış alarm (model 2: 0) | en çok 0 | 0, geçti | 0, geçti |
+| 4. TIDL alt graf sayısı | 1 | **4, geçmedi** | 1, geçti |
+| 4. C7x (x86 öykünmesi) ile CPU P F1 farkı | en çok 0.01 | 0 | 0.002, geçti |
+
+- **Ölçütlerin dışında kalan bir kötüleşme:** iki aday da geliştirme kümesinin 230 gürültü penceresinin 4'ünde alarm verdi; model 2'de bu sayı 0.
+- **Uçlarda iyileşme var ama ölçüt medyan:** kaydırma farkının %90'lık değeri 0.081'den 0.042'ye (bulanık) ve 0.031'e (tutarlılık) indi. En büyük fark 0.130'dan 0.046'ya ve 0.079'a indi. Ölçüt önceden medyan üzerine yazıldığı için değiştirilmedi.
+- **Plandaki bir yanlış (düzeltme):** "Derinlemesine evrişimdir; TIDL'ın desteklediği bir katman" doğru değilmiş.
+  - TIDL 11.0, 1x3 çekirdekli, adım 1 derinlemesine evrişimi desteklemiyor (derleme günlüğü: "Depthwise convolution layer with Kernel 1x3 and Stride 1x1 is not supported").
+  - Bulanık adayın ağı bu yüzden 4 alt grafa bölündü; süzgeç katmanları CPU'da kaldı.
+- **Hat hatası:** bulanık adayın ilk ONNX aktarımı, varyant verilmediği için varsayılan mimariyle denendi ve hata verdi. `onnx_aktar.py` artık varyantı eğitim dosyasından okuyor (`493274c`); model 2'nin aktarımı bu sürümle bayt bayt aynı (`cbb5019d…`).
+- **Çalıştırılmayanlar:** adaylar test setinde, B'de ve C-E kör kayıtlarında çalıştırılmadı; kabul edilmeyen bir model için gerekmiyordu.
+- **Final için:** süzgeci TIDL'ın desteklediği biçimde kurmak (ör. sabit ağırlıklı tam evrişim), tutarlılık ağırlığını yalnız geliştirme verisiyle taramak ve gürültü alarmındaki artışı incelemek.
+- **Kanıt:** `docs/kaydirma_deneyi_20261218/`. Her aday için `tidl_dogruluk.json`, `surekli_A.json`, `derleme_raporu.json`, `ozet.json` ve `gunluk.csv`; ölçüt 2 için `olcut2_kaydirma_tutarliligi.json`; ONNX SHA-256 değerleri.
+
 ## Planlanan sınama: gerçek ivmeölçer kayıtları (plan sonuçlardan önce yazıldı, 18.12.2026 19:40)
 
 **Amaç:** test setindeki depremler hız ölçer kayıtlarının türeviyle ivmeye çevrilir (yarı sentetik). Bu sınama, modelin

@@ -367,6 +367,11 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
     - Kayıt alındı (analizden önce yazıldı): o1-05, 19:01-20:31, 90.0 dakika, 558.807 örnek, FIFO taşması 0. SHA-256 `0bff4291750dcb507ce62b2010bb47232c4a7fdde61fbfcecbbce333c1e1a56a`; dosya `docs/kayitlar/` altında.
     - **Sonuç (18.12.2026 20:36):** tek başlangıçlı taramada 89.5 dakikada 0 yanlış alarm; 10 başlangıcın hepsinde 0 (toplam 895 dk). Ham sonuç: `docs/kor_sinama_E_20261218.json`. E, demo zamanlaması düzeltmesi için de kördür.
   - Kalıcı çözüm kaydırmaya dayanıklı bir model olur: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma. Bu, yalnız geliştirme verisiyle ayarlanıp yeni bir kör kayıtla sınanmalı.
+  - **Deneme (18.12.2026 akşamı, kabul ölçütleri önceden yazıldı):** iki aday denendi (blur-pool ve tutarlılık kaybı); ikisi de ölçütleri geçemedi, repoda model 2 kaldı.
+    - Kaydırma farkının medyanı %25 ve %47 azaldı; gereken en az %50.
+    - İki aday da geliştirme kümesinin gürültü pencerelerinde 4/230 alarm verdi (model 2: 0).
+    - Blur-pool süzgeci TIDL'da desteklenmediği için ağ 4 alt grafa bölündü.
+    - Ayrıntı: `training/README.md`; kanıt: `docs/kaydirma_deneyi_20261218/`.
 
 ## Demo videosu
 
