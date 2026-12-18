@@ -51,4 +51,4 @@ açık lisanslı sismik kayıtlar.
 - Lisans: CC BY 4.0.
 - Yapılan değişiklikler: hız kayıtları türevle ivmeye çevrildi; 1-20 Hz bandına süzüldü, 100 Hz'e örneklendi;
   tepe ivme yeniden ölçeklendi; rastgele 3B dönüşle kartın eksenlerine yansıtıldı; kartın oturum B gürültüsüne eklendi.
-- Oturum B gürültüsü ve yanıltıcı darbeler bu takımın kendi kaydıdır (Kuzgun, 17.12.2026).
+- Oturum B gürültüsü ve yanıltıcı darbeler bu takımın kendi kaydıdır (Kuzgun, 17.12.2026). Bu veri depo lisansı (MIT) kapsamındadır (T3'ün forum yanıtı, konu 1090).

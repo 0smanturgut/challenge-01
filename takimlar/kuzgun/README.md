@@ -429,6 +429,7 @@ Yarışmada yaptıklarımız:
 Başkalarından kullandıklarımız:
 
 - **STEAD veri seti** (Mousavi vd. 2019, CC BY 4.0): eğitim ve test depremleri.
+- **INSTANCE veri seti** (Michelini vd. 2021, CC BY 4.0): yalnız gerçek ivmeölçer sınaması.
 - **Yazılım:** TI'ın TIDL araçları ve ONNX Runtime ile derleme ve çalıştırma; eğitim için PyTorch.
 - **STA/LTA:** karşılaştırma için sismolojinin klasik tetikleyicisi, kendi uygulamamız (`src/kuzgun_sismo/sta_lta.py`).
 - **Şiddet tablosu:** ShakeMap'in tepe ivme-şiddet tablosu (Wald vd. 1999).
@@ -453,6 +454,8 @@ Takım kodu kartta ve RunPod'da çalıştırıp doğruladı.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
   - STEAD veri seti: Mousavi vd. 2019, CC BY 4.0, https://github.com/smousavi05/STEAD.
   - STEAD dosyaları SeisBench'in yayımladığı kopyadan indirildi (`training/stead_indir.sh`). SeisBench paketi kullanılmaz; HDF5 dosyası eğitimde h5py (BSD-3-Clause) ile okunur. Kartta ikisi de kullanılmaz.
+  - INSTANCE veri seti: Michelini vd. 2021, doi:10.13127/INSTANCE, CC BY 4.0. Yalnız gerçek ivmeölçer sınamasında kullanıldı. SeisBench kopyasından h5py ve fsspec (BSD-3-Clause) ile HTTP aralık okumasıyla alındı. Repoda verinin kendisi yok; yalnız sonuç var.
+  - Kartın kendi gürültü kayıtları (`docs/kayitlar/`, `test-seti/`): bu takımın kaydı; depo lisansı (MIT) kapsamında.
   - TI edgeai-tidl-tools: Texas Instruments Text File License, derleme aracı; repoda kopyası yok.
   - ONNX Runtime: MIT. numpy: BSD-3-Clause. PyTorch: BSD-3-Clause, yalnız eğitimde.
   - ICM-20948 yapılandırma sırası T3'ün resmî örneğinden uyarlandı: t3gemstone/examples, Apache-2.0.

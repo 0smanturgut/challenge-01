@@ -2,6 +2,7 @@
 
 Uzaktan erişim kartlarının kendi ICM-20948 ivmeölçerinden `src/araclar/imu_kaydet.py` ile alınan ham kayıtlar.
 Kişisel veri içermez: yalnızca masadaki kartın titreşimi. Tam SHA-256 özetleri ve ayrıntılar `sha256.json` dosyasında.
+Bu veri depo lisansı (MIT) kapsamındadır.
 
 | Oturum | Kart | Başlangıç | Süre | Örnek | FIFO taşması | SHA-256 (ilk 16) | Kullanım |
 |---|---|---|---|---|---|---|---|
