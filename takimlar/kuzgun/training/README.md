@@ -128,6 +128,30 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - **Seçim:** 16 bit, en yüksek genlikli kareler. Kartta model gecikmesi 2.06 ms; 8 bit 1.72 ms. 0.3 ms kazanç; S F1'deki kayıp ve gürültü alarmı buna değmez.
 - **Veri ayrımı:** kalibrasyon havuzu STEAD eğitim bölümünden. Ölçüm pencereleri geliştirme bölümünden; olay paylaşmıyorlar.
 
+## İkinci kartın gürültüsüyle eğitim denemesi (18.12.2026)
+
+**Soru:** modele ikinci bir kartın gürültüsünü de göstermek genellemeyi artırır mı?
+
+**Model 3:** model 2'nin tarifinin aynısı (`egit.py`, 30 dönem). Tek fark gürültü: oturum A (o1-01) ve oturum C'nin (o1-03) ilk %80'i. Kalibrasyon ve derleme aynı.
+
+**Ölçüm:** iki ayrı 600 pencerelik geliştirme kümesi, `tidl_dogruluk.py`, TIDL 16 bit.
+- Kümeler STEAD geliştirme olaylarıyla kuruldu.
+- İlk kümenin gürültüsü A kaydının tamamından (nicemleme ölçümündeki küme). İki model de A'nın ilk %80'ini eğitimde gördü.
+- İkinci kümenin gürültüsü C'nin son %20'sinden. Model 2 C'yi hiç görmedi; model 3 C'nin ilk %80'ini gördü.
+- Gürültü pencerelerinin bir kısmına yapay darbe eklenir ve gürültü 2.5 kata kadar büyütülür. Bu yüzden kümeler kesintisiz kayıttan daha zordur.
+- TIDL ve CPU iki modelde de aynı kararları verdi.
+
+| | A gürültüsü (o1-01): P F1 / S F1 / gürültü alarmı | C gürültüsü (o1-03): P F1 / S F1 / gürültü alarmı |
+|---|---|---|
+| **Model 2 (repoda)** | **0.824 / 0.901 / 0 / 230** | 0.778 / 0.856 / 5 / 242 |
+| Model 3 (A + C) | 0.820 / 0.884 / 2 / 230 | 0.794 / 0.873 / 0 / 242 |
+
+**Sonuç:**
+- **Kartlar arası fark var.** Model 2'nin P F1'i görmediği kartın gürültüsünde 4.6 puan düşük. Farkın bir kısmı, ilk kümedeki gürültünün eğitimde kısmen görülmüş olmasından gelebilir. O kartın kesintisiz 74.5 dakikalık kaydında ise yanlış alarm yok.
+- **İkinci kartın gürültüsünü eklemek karışık sonuç verdi.** O kartta iyileştirdi, ilk kartta S F1'i ve gürültü alarmını kötüleştirdi.
+- **Repoda model 2 kaldı.** Asıl test seti ilk kartın gürültüsüyle (oturum B) kuruldu. Seçim yalnız geliştirme kümeleriyle yapıldı; model 3 test setinde çalıştırılmadı.
+- **Final için:** daha çok kartın gürültüsü ve kartlar arası ölçek farkına (sensör eğimi; z ekseninin standart sapması C'de 4.0 mg, A'da 1.6 mg) karşı veri artırma.
+
 ## Derleme sorunlarında yedek yollar
 
 | Belirti | Yapılacak |

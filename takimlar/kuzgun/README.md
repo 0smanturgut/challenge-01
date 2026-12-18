@@ -157,6 +157,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 - **Veri:** oturum C, uzaktan erişim kartı o1-03'te kesintisiz kaydedildi: 75 dakika, 466.105 örnek, taşma ve boşluk yok.
 - **Neden önemli:** model bu kartın hiçbir verisini görmedi. Kart, test setinin kaydedildiği o1-01'den farklı açıyla duruyor (x ekseninde -77 mg; o1-01'de -17 mg).
 - **Sonuç:** canlı demonun karar mantığıyla 0.5 s adımla tarandı (`training/surekli_alarm.py`); 74.5 dakikada **0 yanlış alarm**, P olasılığı %99'luk değeri 0.33.
+- **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
 - **Kesintisiz kayıt:** canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı. Bu ölçümde 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
