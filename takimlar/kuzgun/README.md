@@ -287,7 +287,11 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
   | **C+D, kör (162 dk)** | saatte 0.37 | **saatte 0.56** | saatte 1.1 |
 
 - **Sınır:** düzeltme B, C ve D görüldükten sonra yapıldı; bu kayıtlar düzeltme için kör sayılmaz.
-  - Düzeltmenin kör sınaması, bu commit'ten sonra kaydedilecek yeni bir oturumla yapılacak.
+  - **Kör sınama planı** (kayıt alınmadan önce yazıldı):
+    - Oturum E, 18.12.2026 akşamı uzaktan erişim kartı o1-05'te, yaklaşık 90 dakika kaydedilecek. Model bu kartın da hiçbir verisini görmedi.
+    - Kayıt bitince dosyanın SHA-256 özeti, hiçbir analizden önce repoya yazılacak.
+    - Tarama: `training/surekli_alarm.py --kaydirma 0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09`, model, eşik ve kural `bef7ea0`'daki gibi.
+    - Raporlanacak: tek başlangıçlı tarama ve 10 başlangıcın ortalaması (saatlik yanlış alarm), sonuç ne olursa olsun.
   - Kalıcı çözüm kaydırmaya dayanıklı bir model olur: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma. Bu, yalnız geliştirme verisiyle ayarlanıp yeni bir kör kayıtla sınanmalı.
 
 ## Demo videosu
