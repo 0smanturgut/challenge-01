@@ -42,7 +42,10 @@ KOK = Path(__file__).resolve().parents[2]
 # --------------------------------------------------------------------------- veri kaynakları
 def imu_kaynagi(aygit: str):
     from .imu.icm20948 import AkisOkuyucu, ICM20948
-    imu = ICM20948(aygit)
+    try:
+        imu = ICM20948(aygit)
+    except FileNotFoundError:
+        raise SystemExit(f"IMU aygıtı bulunamadı: {aygit}. Kayıttan oynatmak için: --kaynak test-seti/surekli/imu_b_kesintisiz.npz")
     imu.yapilandir(fifo=True)
     try:
         for zaman, blok, _ in AkisOkuyucu(imu, okuma_araligi_sn=0.05):

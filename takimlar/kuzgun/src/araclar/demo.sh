@@ -103,7 +103,7 @@ KUZGUN-SİSMO  ·  depremde P ve S dalgalarını kart üstünde yakalama
   Zaman    : $(date '+%d.%m.%Y %H:%M:%S')
   Sensör   : kartın kendi ICM-20948 ivmeölçeri; kartın durduğu ortamın gerçek titreşimi
              $IMU_BILGI
-  Model    : SismoNet-Lite (199 bin parametre), $HIZLANDIRICI
+  Model    : SismoNet-Lite (198 bin parametre), $HIZLANDIRICI
 
   Veri ayrımı: test verisi eğitimde kullanılmadı, demo verisini model hiç görmedi
     Eğitim   : STEAD eğitim bölümü + o1-01 kartının gürültü kaydı (oturum A, 17.12.2026)

@@ -77,7 +77,7 @@ cd /workspace/challenge-01/takimlar/kuzgun
 pip install h5py pandas onnx==1.16.2 onnxruntime==1.19.2
 python3 training/veri_hazirla.py --stead /workspace/seisbench/datasets/stead --cikti /workspace/veri
 
-# Oturum A kaydını poda kopyalayın: kayitlar/imu_A_*.npz -> /workspace/kayitlar/
+# Oturum A kaydını poda kopyalayın: docs/kayitlar/imu_A_*.npz -> /workspace/kayitlar/ (aşağıdaki komutlarda imu_A_tam.npz adıyla)
 python3 training/egit.py --veri /workspace/veri --gurultu '/workspace/kayitlar/imu_A_*.npz' \
     --donem 30 --adim 1200 --cikti /workspace/egitim/tam   # teslimdeki model; A'nın ilk %80'i eğitim, son %20'si geliştirme
 
@@ -121,6 +121,7 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 | 8 bit, **en yüksek genlikli 50 kare** | C7x | 0.818 | 0.892 | 0.17 / 0.20 | 1/230 |
 | **16 bit, en yüksek genlikli 50 kare (repoda)** | **C7x** | **0.824** | **0.901** | **0.034 / 0.24** | **0/230** |
 
+- **Kanıt:** "repoda" satırı `model/artifacts/derleme_raporu.json` (`kart_c7x_gelistirme_600`) ve "önceki teslim" satırı `docs/egitim_model2/tidl_dogruluk.json` (`artifacts16`) içinde. Öteki satırların ham çıktısı repoda yok; o günkü çalıştırma günlüğünden aktarıldı.
 - **Belirti:** fark pencere kenarlarında değildi. Büyük genlikli (PGA > 150 mg) birkaç pencerenin orta karelerinde yoğunlaşıyordu. Asıl test setinde de C7x'in S kararı farklı çıkan 12 pencerenin hepsi 160-410 mg arasındaydı.
 - **Yapısal neden değil:** derleyici adım 2×2'li 1×7 ve 1×5 evrişimler için "sınırlı doğrulama" uyarısı veriyordu.
   - Bu katmanlar matematiksel olarak eşdeğer bir biçime çevrildi: adım 1 evrişim ve birim ağırlıklı, adım 2×2'li 1×1 evrişim. Uyarı kalktı ama fark kalmadı.
@@ -149,13 +150,17 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 | **Model 2 (repoda)** | **0.824 / 0.901 / 0 / 230** | 0.778 / 0.856 / 5 / 242 |
 | Model 3 (A + C) | 0.820 / 0.884 / 2 / 230 | 0.794 / 0.873 / 0 / 242 |
 
+Bu tablonun ham çıktısı repoya alınmadı; sayılar o günkü çalıştırma günlüğünden aktarıldı. Model 3 repoda değil.
+
 **Sonuç:**
 - **Kartlar arası fark var.** Model 2'nin P F1'i görmediği kartın gürültüsünde 4.6 puan düşük. Farkın bir kısmı, ilk kümedeki gürültünün eğitimde kısmen görülmüş olmasından gelebilir. O kartın kesintisiz iki kaydında (C ve D, toplam 162 dk) 1 yanlış alarm var.
 - **İkinci kartın gürültüsünü eklemek karışık sonuç verdi.** O kartta iyileştirdi, ilk kartta S F1'i ve gürültü alarmını kötüleştirdi.
 - **Repoda model 2 kaldı.** Asıl test seti ilk kartın gürültüsüyle (oturum B) kuruldu. Seçim yalnız geliştirme kümeleriyle yapıldı; model 3 test setinde çalıştırılmadı.
-- **Final için:** daha çok kartın gürültüsü ve kartlar arası ölçek farkına (sensör eğimi; z ekseninin standart sapması C'de 4.0 mg, A'da 1.6 mg) karşı veri artırma.
+- **Final için:** daha çok kartın gürültüsü ve kartlar arası farka (sensör eğimi: x ekseninin ortalaması C'de -77 mg, A'da -17 mg) karşı veri artırma.
+  - **Düzeltme (19.12.2026):** burada önceden "z ekseninin standart sapması C'de 4.0 mg, A'da 1.6 mg" yazıyordu. Bu, uzun float32 dizide toplama hatasıydı.
+  - Float64 ile doğru değerler C'de 1.46 mg, A'da 1.58 mg. Yani iki kartın gürültü düzeyi benzer; kartlar arası fark ölçekte değil.
 
-## Planlanan deney: kaydırmaya dayanıklı model (kabul ölçütü deneyden önce yazıldı, 18.12.2026)
+## Planlanan deney: kaydırmaya dayanıklı model (kabul ölçütü deneyden önce yazıldı; GitHub'a gönderim 18.12.2026 15:40:27, `135f007` ve `cc600c4`)
 
 **Amaç:** girdi bir örnek kayınca P olasılığının değişmesini azaltmak (README, "Adım zamanlamasına duyarlılık").
 
@@ -186,7 +191,7 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - Ölçütler sağlanmazsa model 2 kalır; deney "denendi, alınmadı" diye buraya yazılır.
 - Sağlanırsa 20.12.2026'da resmî ölçüm yenilenir. B, C, D ve E sonuçları, iyi ya da kötü, iki model için de raporlanır.
 
-**Sonuç (18.12.2026 22:05): iki aday da reddedildi, repoda model 2 kaldı.**
+**Sonuç (GitHub'a gönderim 18.12.2026 21:58:33, `829d458`): iki aday da reddedildi, repoda model 2 kaldı.**
 - Eğitim tarifi model 2 ile aynı (30 dönem × 1200 adım, tohum 11, A gürültüsü 0:0.8). Adaylar RunPod A4000'de paralel eğitildi.
 - Eğitim içi geliştirme ölçümü (3000 pencere) yalnız bilgi içindir: P F1 model 2'de 0.726 (dönem 24), bulanık adayda 0.718 (27), tutarlılık adayında 0.715 (26).
 
@@ -199,6 +204,9 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 | 4. TIDL alt graf sayısı | 1 | **4, geçmedi** | 1, geçti |
 | 4. C7x (x86 öykünmesi) ile CPU P F1 farkı | en çok 0.01 | 0 | 0.002, geçti |
 
+- **Plandan sapma (ölçüt 4):** plan C7x/CPU farkının ve gecikmenin kartta ölçülmesini istiyordu.
+  - Adaylar 1. ve 2. ölçütten zaten kaldığı için kart randevusu kullanılmadı. C7x/CPU farkı x86 öykünmesinde ölçüldü; gecikme ölçülmedi.
+  - Kararı bu sapma değiştirmez.
 - **Ölçütlerin dışında kalan bir kötüleşme:** iki aday da geliştirme kümesinin 230 gürültü penceresinin 4'ünde alarm verdi; model 2'de bu sayı 0.
 - **Uçlarda iyileşme var ama ölçüt medyan:** kaydırma farkının %90'lık değeri 0.081'den 0.042'ye (bulanık) ve 0.031'e (tutarlılık) indi. En büyük fark 0.130'dan 0.046'ya ve 0.079'a indi. Ölçüt önceden medyan üzerine yazıldığı için değiştirilmedi.
 - **Plandaki bir yanlış (düzeltme):** "Derinlemesine evrişimdir; TIDL'ın desteklediği bir katman" doğru değilmiş.
@@ -209,7 +217,7 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - **Final için:** süzgeci TIDL'ın desteklediği biçimde kurmak (ör. sabit ağırlıklı tam evrişim), tutarlılık ağırlığını yalnız geliştirme verisiyle taramak ve gürültü alarmındaki artışı incelemek.
 - **Kanıt:** `docs/kaydirma_deneyi_20261218/`. Her aday için `tidl_dogruluk.json`, `surekli_A.json`, `derleme_raporu.json`, `ozet.json` ve `gunluk.csv`; ölçüt 2 için `olcut2_kaydirma_tutarliligi.json`; ONNX SHA-256 değerleri.
 
-## Planlanan sınama: gerçek ivmeölçer kayıtları (plan sonuçlardan önce yazıldı, 18.12.2026 19:40)
+## Planlanan sınama: gerçek ivmeölçer kayıtları (plan sonuçlardan önce yazıldı; GitHub'a gönderim 18.12.2026 19:24:53, `c35f636`)
 
 **Amaç:** test setindeki depremler hız ölçer kayıtlarının türeviyle ivmeye çevrilir (yarı sentetik). Bu sınama, modelin
 gerçek ivmeölçer (kuvvetli yer hareketi, kanal kodu HN) dalga biçiminde de çalışıp çalışmadığını gösterir.
@@ -225,7 +233,7 @@ gerçek ivmeölçer (kuvvetli yer hareketi, kanal kodu HN) dalga biçiminde de �
 - Tepe ivme 5-400 mg arasında log-düzgün, rastgele 3B dönüş.
 - Oturum B gürültüsüne eklenir. P 2-10. saniyede; olay başına bir kayıt; en çok 240 olay; tohum 2027.
 
-**Veri kararı (18.12.2026 20:15, dalga verisine bakmadan önce):**
+**Veri kararı (dalga verisine bakmadan önce; GitHub'a gönderim 18.12.2026 20:02:55, `977a298`):**
 - STEAD'de 59 461 HN kaydı var; hepsinin türü `noise`, yani deprem içeren HN kaydı yok. Bu yüzden 2. seçeneğe, INSTANCE'a geçildi.
 - Kaynak: SeisBench'in `InstanceGM` kopyası (yer hareketi birimleri, CC BY 4.0, doi:10.13127/INSTANCE).
   - 167 GB'lık dalga dosyası indirilmez; seçilen kayıtlar HTTP aralık okumasıyla alınır.
@@ -243,7 +251,7 @@ gerçek ivmeölçer (kuvvetli yer hareketi, kanal kodu HN) dalga biçiminde de �
 **Raporlama:** sonuç ne olursa olsun ana README'ye yazılır; teslimdeki test setiyle (0.838) yan yana.
 Bu sınamanın sonucuna göre model, eşik ya da kural değiştirilmez.
 
-**Sonuç (18.12.2026 20:25):** model 2'nin P F1'i 0.771 (teslimdeki test setinde 0.838), S F1'i 0.834, STA/LTA'nınki 0.456. Gürültü ve darbe pencerelerinde alarm yok. Ayrıntı ve tablo: ana README, "Gerçek ivmeölçer kayıtlarıyla ek sınama"; ham sonuç `docs/hn_sinama_20261218.json`.
+**Sonuç (GitHub'a gönderim 18.12.2026 20:22:16, `219d8bb`):** model 2'nin P F1'i 0.771 (teslimdeki test setinde 0.838), S F1'i 0.834, STA/LTA'nınki 0.456. Gürültü ve darbe pencerelerinde alarm yok. Ayrıntı ve tablo: ana README, "Gerçek ivmeölçer kayıtlarıyla ek sınama"; ham sonuç `docs/hn_sinama_20261218.json`.
 
 ## Derleme sorunlarında yedek yollar
 

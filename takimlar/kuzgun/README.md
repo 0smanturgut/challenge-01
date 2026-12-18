@@ -99,8 +99,14 @@ Kurulum tamamlandıktan sonra uygulama internet bağlantısı olmadan çalışma
 git clone -b kuzgun-sismo https://github.com/0smanturgut/challenge-01.git && cd challenge-01
 pip install -r takimlar/kuzgun/requirements.txt
 
-# Hızlandırıcı için root ve Edge AI ortamı
+# Hızlandırıcı için root kabuğu. Parola sorulabileceği için bu satırı tek başına çalıştırın:
 sudo su
+```
+
+Root kabuğunda, aynı klasörde devam edin:
+
+```bash
+# Edge AI ortamı
 source /opt/t3-edgeai-env
 cd takimlar/kuzgun
 
@@ -139,7 +145,7 @@ Betiğin adımları:
   - Giriş [1, 3, 1, 3000]: 30 saniyelik 3 eksenli ivme, 100 Hz.
   - Çıkış [1, 3, 1, 375]: her 80 ms'lik kare için gürültü, P ve S logit değerleri.
   - Yapı: 3 kez 2× alt örnekleme ve 6 artık blok. Son 2 blokta genişleme 2 kullanılır.
-  - Boyut: yaklaşık 199 bin parametre, 89.6 M MAC.
+  - Boyut: yaklaşık 198 bin parametre (197 899), 89.6 M MAC.
   - Tanım: `training/model_tanimi.py`.
 - **Model biçimi:** ONNX (opset 11) ve TIDL 11.00 derlenmiş dosyaları (`model/artifacts/`).
 - **Model dosyaları:** `model/sismonet.onnx` (0.8 MB) ve `model/artifacts/` (1.9 MB), ikisi de repoda.
@@ -165,9 +171,9 @@ Betiğin adımları:
   - Etiket: P ve S varışlarında σ = 0.2 s Gauss eğrileri.
   - Ayrım: olaylar `source_id`'ye göre ayrılır; aynı deprem eğitim ve testte bulunmaz.
 - **Test verisi:** 368 pencere + 66.7 dakikalık sürekli kayıt, hepsi kartın oturum B kaydından (`test-seti/README.md`):
-  - 240 deprem penceresi: eğitimde kullanılmayan STEAD test olayları, 5-400 mg, oturum B gürültüsüne eklenmiş;
+  - 240 deprem penceresi: eğitimde kullanılmayan STEAD test olayları, oturum B gürültüsüne eklenmiş. Hedef tepe ivme 5-400 mg; gürültü eklendikten sonra ölçülen değerler 4.0-438 mg;
   - 96 yalnız gerçek gürültü penceresi;
-  - 32 yanıltıcı darbe penceresi (kapı çarpması benzeri);
+  - 32 yanıltıcı darbe penceresi: B gürültüsüne yazılımla eklenmiş sentetik darbeler (kapı çarpması benzeri);
   - `surekli/`: B'nin ham kaydı. Canlı demonun karar mantığıyla saatlik yanlış alarm ölçülür.
 - **Eğitim süreci:** RunPod (x86_64, NVIDIA GPU), PyTorch. Ayrıntılar ve betikler `training/README.md`'de.
 - **Hızlandırıcıya derleme:**
@@ -222,24 +228,24 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 
   | Şiddet (MMI) | Tepe ivme | Deprem | Pencerede P duyarlılığı | Canlı akışta P alarmı | Canlı uyarı medyanı |
   |---|---|---|---|---|---|
-  | II-III, zayıf (çoğu kişi hissetmez) | 5-14 mg | 64 | 0.52 | %73 | 4.0 s |
+  | II-III, zayıf (çoğu kişi hissetmez) | 14 mg altı | 64 | 0.52 | %73 | 4.0 s |
   | IV, hafif | 14-39 mg | 60 | 0.80 | %92 | 4.4 s |
   | V, orta (çok hafif hasar) | 39-92 mg | 45 | 0.89 | %98 | 4.2 s |
   | VI, güçlü (hafif hasar) | 92-180 mg | 37 | 0.97 | %100 | 6.6 s |
-  | VII ve üstü (orta ve ağır hasar) | 180-400 mg | 34 | 0.85 | %100 | 4.0 s |
+  | VII ve üstü (orta ve ağır hasar) | 180 mg ve üstü | 34 | 0.85 | %100 | 4.0 s |
 
   - **Kaynak:** sınırlar CISN ShakeMap'in arka plan sayfasındaki tablodan (https://www.cisn.org/shakemap/nc_new/scientific.html), 1 %g = 10 mg.
   - **Yaklaşıklık:** ShakeMap yatay bileşenin tepesini kullanır; test setindeki tepe ivme üç eksenin en büyüğü.
   - **Pencere ile canlı akışın farkı:** pencere düzeyinde P'nin ±0.5 s içinde bulunması gerekir. Canlı akışta ise model P'yi birden çok adımda görür.
   - **Düşük duyarlılık:** en düşük duyarlılık, insanların çoğunun hissetmediği zayıf sarsıntıda.
-- **Deprem öncesi alarm:** 2 kesitte alarm, deprem eklenmeden önce geldi. İkisi de B kaydının 51.8. dakikasındaki aynı gürültü bölgesinde. Nedeni aşağıda: [Adım zamanlamasına duyarlılık](#adım-zamanlamasına-duyarlılık).
+- **Deprem öncesi alarm:** 2 kesitte alarm, deprem eklenmeden önce geldi. İkisi de B kaydının 51.7. dakikasındaki aynı gürültü bölgesinde. Nedeni aşağıda: [Adım zamanlamasına duyarlılık](#adım-zamanlamasına-duyarlılık).
 
 **Kör ölçüm: ikinci kart, kurallar dondurulduktan sonra (test setinin dışında):**
 - **Veri:** uzaktan erişim kartı o1-03'te iki kesintisiz oturum kaydedildi, ikisinde de taşma ve boşluk yok:
   - oturum C: 75 dakika, 466.105 örnek;
   - oturum D: 88 dakika, 546.761 örnek.
 - **Neden kör:**
-  - Model, eşikler ve alarm kuralı commit `3ed12fc`'de (18.12.2026 01:36) donduruldu. C kaydı 08:54'te başladı, D 10:17'de.
+  - Model, eşikler ve alarm kuralı commit `3ed12fc`'de donduruldu: commit 18.12.2026 01:36, GitHub'a gönderim 08:05:53. C kaydı 08:54'te başladı, D 10:17'de.
   - Sonradan eklenen tek karar değişikliği canlı akıştaki S tahmini düzeltmesi. Bu düzeltme alarm sayısını etkilemez. C ve D `3ed12fc` koduyla tarandığında da sonuç aynı.
   - C'nin ilk 10 dakikası demo provalarında arka plan gürültüsü olarak kullanıldı. C ayrıca repoya alınmayan model 3'ün eğitiminde kullanıldı (`training/README.md`); repodaki model bundan etkilenmedi.
   - D hiçbir işte kullanılmadan önce tarandı.
@@ -251,7 +257,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - C: 74.5 dakikada 0 yanlış alarm.
   - D: 87.5 dakikada 1 yanlış alarm. Alarm sıradan gürültüde çıktı (çevresindeki 40 saniyede tepe ivme 5 mg altında); P olasılığı eşiği ancak aştı (0.51, eşik 0.5).
   - Toplam: 162 dakikada 1 yanlış alarm, saatte 0.37.
-  - **Izgara başlangıcına göre ortalama** (10 başlangıç): C'de 0, D'de saatte 1.0; toplam saatte 0.56. Bu değer, canlı demonun beklenen oranıdır (aşağıda).
+  - **Izgara başlangıcına göre ortalama** (10 başlangıç): C'de 0, D'de saatte 1.0; toplam saatte 0.56. Bu değer, canlı demonun beklenen oranının CPU taramasından tahminidir (aşağıda). Geliştirme kümesinde C7x ve CPU aynı kararları veriyor.
 - **Üçüncü kart, oturum E (18.12.2026 akşamı, o1-05):** plan ve tarama komutu kayıttan önce yazıldı; dosyanın SHA-256'sı analizden önce repoya girdi (aşağıda, "Kör sınama planı").
   - 89.5 dakikada 0 yanlış alarm; ızgaranın 10 başlangıcının hepsinde de 0. P olasılığının %99'luk değeri 0.22-0.24.
   - Üç kör kayıt birlikte (C+D+E, 251.5 dk): tek başlangıçta saatte 0.24, 10 başlangıcın ortalaması saatte 0.36.
@@ -265,7 +271,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Bu yüzden plandaki ikinci seçenek kullanıldı: İtalya'nın INSTANCE veri setinden (Michelini vd. 2021, doi:10.13127/INSTANCE, CC BY 4.0) 240 farklı depremin HN kaydı.
   - Model INSTANCE'ı hiç görmedi. Havuzdaki depremlerin büyüklüğü 0.5-5.9, uzaklığı 2-117 km.
 - **Kurulum:**
-  - Teslimdeki test setinin tarifi kullanıldı: oturum B gürültüsü, tepe ivme 5-400 mg, 240 deprem + 96 gürültü + 32 darbe. Tek fark, kayıt zaten ivme olduğu için türev alınmaması.
+  - Teslimdeki test setinin tarifi kullanıldı: oturum B gürültüsü, hedef tepe ivme 5-400 mg, 240 deprem + 96 gürültü + 32 darbe. Tek fark, kayıt zaten ivme olduğu için türev alınmaması.
   - Model ve eşikler değişmedi; ölçüm CPU'da yapıldı.
   - STA/LTA parametreleri, teslimdeki test setinde taranan değerlerle aynı; bu set için yeniden taranmadı.
 
@@ -276,6 +282,8 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   | S F1 | 0.915 | 0.834 |
   | P varış zamanı ortalama hatası | 0.070 s | 0.102 s |
   | P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.88 / 0.91 | 0.51 / 0.84 / 0.89 |
+  | P duyarlılığı, MMI II-III / IV / V / VI / VII+ | 0.52 / 0.80 / 0.89 / 0.97 / 0.85 | 0.40 / 0.72 / 0.90 / 0.89 / 0.90 |
+  | Deprem sayısı, MMI II-III / IV / V / VI / VII+ | 64 / 60 / 45 / 37 / 34 | 58 / 64 / 52 / 27 / 39 |
   | Yanlış alarm, 128 gürültü ve darbe penceresi | 1 | 0 |
 
 - **Sonuç:**
@@ -284,6 +292,24 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Fark yalnız sensör türünden gelmeyebilir: INSTANCE İtalya kayıtları, STEAD ise dünyanın birçok bölgesinden. Bölge ve istasyon farkı da etkiler.
 - **Final için:** eğitim verisine gerçek ivmeölçer kayıtları eklemek ilk iş.
 - **Yeniden üretmek:** komutlar ve ham sonuç `docs/hn_sinama_20261218.json` içinde. Araç: `training/instance_hn.py`. Seçilen kayıtlar SeisBench'in INSTANCE kopyasından HTTP aralık okumasıyla alınır; 167 GB'lık dosyanın tamamı indirilmez.
+
+**Ön kayıt zaman çizelgesi** (GitHub push saatleri, TSİ, 18.12.2026; kaynak `docs/on_kayit_push_saatleri.json`):
+
+| Push | Commit | İçerik | Veriyle ilişkisi |
+|---|---|---|---|
+| 08:05:53 | `3ed12fc` | model, eşikler ve alarm kuralı donduruldu | C kaydı 08:54'te, D 10:17'de başladı |
+| 14:46:40 | `1e3de0f` | oturum E kör sınama planı | E kaydından önce |
+| 15:40:27 | `135f007`, `cc600c4` | kaydırmaya dayanıklı model: kabul ölçütleri | adaylar eğitilmeden önce |
+| 18:27:25 | `d3acd69` | E süre kuralı | E kaydı 19:01'de başladı |
+| 19:24:53 | `c35f636` | gerçek ivmeölçer (HN) sınamasının planı | veriye bakmadan önce |
+| 20:02:55 | `977a298` | HN veri kararı | dalga verisine bakmadan önce |
+| 20:22:16 | `219d8bb` | HN sonucu | — |
+| 20:35:01 | `912f591` | E kaydı ve SHA-256'sı | analizden önce |
+| 20:37:57 | `b6b2103` | E sonucu | — |
+| 21:58:33 | `829d458` | kaydırma deneyi sonucu: adaylar reddedildi | — |
+
+- Metindeki bazı saatler önceden elle yazılmıştı ve push saatinden birkaç dakika sonrasını gösteriyordu. 19.12.2026'da push saatleriyle değiştirildi.
+- Commit saati yerel saattir ve değiştirilebilir; push saati GitHub'ın kaydıdır.
 
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
 - **Oturum B'nin sürekli kaydı:**
@@ -296,7 +322,10 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Model, P'nin kodasındaki güçlü bir ikincil fazı da yaklaşık 0.6 olasılıkla S sayabiliyor; gerçek S'ye 0.9 civarı veriyor.
   - Pencere bazlı ölçüm en yüksek olasılıklı S'yi seçtiği için bundan etkilenmez. Canlı akış ise eşiği ilk aşan S'ye kilitleniyordu.
   - Bunu demo olaylarının oynatmasında gördük ve düzelttik: P hâlâ penceredeyken belirgin biçimde daha güçlü bir S fazı görülürse S tahmini güncellenir.
-  - Sonuç: 3 demo olayı, 3 gürültü kaydı, 2 genlik ve 3 ekleme anında son S hatası en fazla 0.15 s. Kesintisiz kayıttaki yanlış alarm sayısı değişmedi.
+  - Sonuç: 3 demo olayı, 3 gürültü kaydı, 2 genlik ve 3 ekleme anında son S hatası en fazla 0.15 s. Kesintisiz kayıttaki yanlış alarm sayısı değişmedi. Bu oynatmaların günlüğü repoya alınmadı.
+- **Bilinen sınır (canlı demo):** S'si gelmeyen bir P olayı açık kalıyor; sonraki ilk S ona bağlanıyor.
+  - B oynatmasında 50.1. dakikadaki P, 9 dakika sonraki S'ye bağlandı ve günlükte "P alarmı S'den 542.1 s önce" yazdı.
+  - Alarm sayısını değiştirmez; demo kesitinde S, P'den birkaç saniye sonra geldiği için görünmez. Final için olay, P'den 30 s sonra kapanacak.
 - **Uçtan uca süre:** ön işlemenin (yeniden örnekleme, süzgeç, asinh) A53'teki payı ~4.9 ms. Canlı demo 0.5 s'de bir pencere işlediği için bütçenin %2'sinden azı kullanılıyor.
 
 **Hızlandırıcı:**
@@ -310,6 +339,10 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   | **C7x, 16 bit (repoda)** | **0.824** | **0.901** | **0.034** | 0 / 230 |
   | C7x, 8 bit | 0.818 | 0.892 | 0.17 | 1 / 230 |
   | C7x, 16 bit, önceki kalibrasyon | 0.818 | 0.865 | 0.77 | 0 / 230 |
+
+  - **Önceki kalibrasyonun test sonucu:** ilk 16 bit derlemeyle kartta ölçülen C7x test sonucu P F1 0.836 / S F1 0.897 idi (`f24d4cb`).
+  - Kalibrasyon değişikliği yukarıdaki geliştirme kümesine göre seçildi. Onu tetikleyen gözlemlerden biri test setindeydi: C7x'in S kararı farklı çıkan 12 büyük genlikli pencere (`training/README.md`, "Nicemleme").
+  - ONNX modeli ve eşikler değişmedi; yalnız kalibrasyon kareleri değişti.
 
   - **Önceki kalibrasyondaki sorun:** büyük genlikli (> 150 mg) pencerelerde C7x CPU'dan ayrışıyordu.
   - **Neden:** kalibrasyon kareleri tüm genlik aralığına yayıldığında, büyük girdiler için aktivasyon aralığı dar kalıyordu.
@@ -360,12 +393,12 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
 - **Sınır:** düzeltme B, C ve D görüldükten sonra yapıldı; bu kayıtlar düzeltme için kör sayılmaz.
   - **Kör sınama planı** (kayıt alınmadan önce yazıldı):
     - Oturum E, 18.12.2026 akşamı uzaktan erişim kartı o1-05'te, yaklaşık 90 dakika kaydedilecek. Model bu kartın da hiçbir verisini görmedi.
-    - Süre değişikliği (kayıttan önce, 18.12.2026 18:20): kartlar o akşam 19:00'a kadar bakımdaydı. Kayıt bağlanılabilen ilk anda başlar ve 20:38'de biter (en çok 90 dakika); randevunun son dakikaları dosyayı kopyalamak için ayrıldı. Süre verilere bakılmadan, yalnız saate göre belirlendi.
+    - Süre değişikliği (kayıttan önce; GitHub'a gönderim 18.12.2026 18:27:25, `d3acd69`): kartlar o akşam 19:00'a kadar bakımdaydı. Kayıt bağlanılabilen ilk anda başlar ve 20:38'de biter (en çok 90 dakika); randevunun son dakikaları dosyayı kopyalamak için ayrıldı. Süre verilere bakılmadan, yalnız saate göre belirlendi.
     - Kayıt bitince dosyanın SHA-256 özeti, hiçbir analizden önce repoya yazılacak.
     - Tarama: `training/surekli_alarm.py --kaydirma 0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09`, model, eşik ve kural `bef7ea0`'daki gibi.
     - Raporlanacak: tek başlangıçlı tarama ve 10 başlangıcın ortalaması (saatlik yanlış alarm), sonuç ne olursa olsun.
     - Kayıt alındı (analizden önce yazıldı): o1-05, 19:01-20:31, 90.0 dakika, 558.807 örnek, FIFO taşması 0. SHA-256 `0bff4291750dcb507ce62b2010bb47232c4a7fdde61fbfcecbbce333c1e1a56a`; dosya `docs/kayitlar/` altında.
-    - **Sonuç (18.12.2026 20:36):** tek başlangıçlı taramada 89.5 dakikada 0 yanlış alarm; 10 başlangıcın hepsinde 0 (toplam 895 dk). Ham sonuç: `docs/kor_sinama_E_20261218.json`. E, demo zamanlaması düzeltmesi için de kördür.
+    - **Sonuç (GitHub'a gönderim 18.12.2026 20:37:57, `b6b2103`):** tek başlangıçlı taramada 89.5 dakikada 0 yanlış alarm; 10 başlangıcın hepsinde 0 (toplam 895 dk). Ham sonuç: `docs/kor_sinama_E_20261218.json`. E, demo zamanlaması düzeltmesi için de kördür.
   - Kalıcı çözüm kaydırmaya dayanıklı bir model olur: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma. Bu, yalnız geliştirme verisiyle ayarlanıp yeni bir kör kayıtla sınanmalı.
   - **Deneme (18.12.2026 akşamı, kabul ölçütleri önceden yazıldı):** iki aday denendi (blur-pool ve tutarlılık kaybı); ikisi de ölçütleri geçemedi, repoda model 2 kaldı.
     - Kaydırma farkının medyanı %25 ve %47 azaldı; gereken en az %50.
@@ -375,10 +408,10 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
 
 ## Demo videosu
 
-Bağlantı çekimden sonra eklenecek. Video, uzaktan erişim kartının terminalinde tek komutun kesintisiz ekran kaydıdır (~70 s):
+Bağlantı çekimden sonra eklenecek. Video, uzaktan erişim kartının terminalinde tek komutun kesintisiz ekran kaydıdır (~70 s). Komut repo kök dizininden çalıştırılır:
 
 ```bash
-bash src/araclar/demo.sh
+bash takimlar/kuzgun/src/araclar/demo.sh
 ```
 
 Ekranda sırasıyla görünenler:

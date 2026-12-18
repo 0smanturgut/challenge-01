@@ -1,6 +1,24 @@
 # docs/
 
-- `tidl_runtimes.svg`: TIDL derleyicisinin ürettiği çizge. Ağın 39 düğümünün tamamı tek alt grafta, yani C7x/MMA'da çalışır; CPU'ya düşen düğüm yoktur.
+Ölçüm ve deneylerin ham kanıtları. Ana README'deki her sayının kaynağı buradadır.
 
-Uzaktan erişim kartı kullanıldığı için düzenek fotoğrafı yoktur. Repoda kişisel veri ya da kişiyi
-tanımlayabilecek bilgi bulunmaz (şartname md. 8).
+| Dosya | İçerik |
+|---|---|
+| `kart_olcumu_20261218/` | resmî `olcum/calistir.py` ölçümünün kart çıktıları: `sonuc.json`, `durum.json`, `calistirma.log`, `kurulum.log`, `tahminler.csv`, `ozet.csv` |
+| `kayitlar/` | kartın gürültü kayıtları (A, C, D, E) ve SHA-256 özetleri; B, `test-seti/surekli/` altında |
+| `egitim_model2/` | teslimdeki modelin (model 2) eğitim günlüğü, eşik taraması ve önceki kalibrasyonun TIDL karşılaştırması |
+| `kor_olcum_20261218.json` | C ve D kör kayıtlarının taraması (CPU, sabit 0.5 s ızgara) |
+| `kor_sinama_E_20261218.json` | E kör kaydının taraması |
+| `zamanlama_duyarliligi_20261218.json` | adım ızgarasının 10 başlangıcıyla tarama |
+| `canli_zamanlama_20261218.json` | canlı demonun eski adım zamanlamasının taklidi |
+| `akis_uyari_20261218.json` | canlı akışta uyarı süresi (240 deprem) |
+| `hn_sinama_20261218.json` | gerçek ivmeölçer (INSTANCE HN) sınaması |
+| `surekli_model2_A.json`, `tutarlilik_model2_dev.json` | kaydırma deneyi için model 2 tabanı (A kaydı, geliştirme bölümü) |
+| `kaydirma_deneyi_20261218/` | kaydırmaya dayanıklı iki adayın tüm ölçüt sonuçları (reddedildi) |
+| `on_kayit_push_saatleri.json` | dala yapılan push'ların GitHub saatleri; ön kayıtların veriden önce gönderildiğini gösterir |
+| `model1_test_sonuc.json` | ezberleyen ilk modelin test sonucu |
+| `tidl_runtimes.svg` | TIDL derleyicisinin çizgesi: ağın 39 düğümünün tamamı tek alt grafta, yani C7x/MMA'da; CPU'ya düşen düğüm yok |
+
+- `model1_test_sonuc.json` içindeki `sta_lta_*` alanları, `019eebc`'deki STA/LTA düzeltmesinden önceki kodla üretildi; karşılaştırmada kullanılmamalı. Geçerli STA/LTA sonucu ana README'de (P F1 0.561).
+- Uzaktan erişim kartı kullanıldığı için düzenek fotoğrafı yoktur.
+- Repoda kişisel veri ya da kişiyi tanımlayabilecek bilgi bulunmaz (şartname md. 8).

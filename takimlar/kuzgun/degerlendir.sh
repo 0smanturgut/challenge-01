@@ -14,6 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONUNBUFFERED=1   # uyarı bantları günlükte doğru yerde görünsün
 python3 -m kuzgun_sismo.degerlendir \
     --test-seti "${TEST_SETI:-test-seti}" \
     --model model/sismonet.onnx \

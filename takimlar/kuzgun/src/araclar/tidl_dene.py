@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -50,7 +51,7 @@ def main() -> int:
     ap.add_argument("--model", default=ayarlar.MODEL_YOLU)
     ap.add_argument("--artifacts", default=ayarlar.ARTIFACT_DIZINI)
     ap.add_argument("--tekrar", type=int, default=200)
-    ap.add_argument("--rapor", default="/tmp/kuzgun_tidl_dene_rapor.json",
+    ap.add_argument("--rapor", default=f"/tmp/kuzgun_tidl_dene_rapor_{os.getuid()}.json",
                     help="JSON rapor; takım klasörünün dışında, ölçümde commit dışı değişiklik görünmesin")
     args = ap.parse_args()
 

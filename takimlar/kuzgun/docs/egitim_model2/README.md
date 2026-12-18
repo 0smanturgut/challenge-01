@@ -8,7 +8,7 @@
 | `gunluk.csv` | 30 dönemin her biri için eğitim kaybı ve geliştirme kümesi metrikleri |
 | `ozet.json` | en iyi dönem (24) ve eşik 0.5'teki geliştirme metrikleri |
 | `esik_taramasi.csv` | geliştirme kümesinde eşik taraması |
-| `tidl_dogruluk.json` | 600 pencerelik A tabanlı geliştirme kümesinde CPU (float) ile TIDL 8 bit (`artifacts`) ve 16 bit (`artifacts16`, teslimdeki) karşılaştırması (`training/tidl_dogruluk.py`) |
+| `tidl_dogruluk.json` | 600 pencerelik A tabanlı geliştirme kümesinde CPU (float) ile TIDL 8 bit (`artifacts`) ve 16 bit (`artifacts16`) karşılaştırması (`training/tidl_dogruluk.py`). İki derleme de **önceki kalibrasyonla** (genliğe göre katmanlı kareler) yapıldı. Teslimdeki derlemenin değerleri (P 0.8241 / S 0.9007, olasılık farkı %99 0.0337) `model/artifacts/derleme_raporu.json` → `kart_c7x_gelistirme_600` içinde |
 
 - Eğitim komutu `training/README.md`'deki "Eğitim akışı" bölümünde (`--donem 30 --adim 1200`).
 - `ozet.json` ve `gunluk.csv`'deki geliştirme kümesi, `egit.py`'nin kendi kümesidir (STEAD geliştirme olayları + oturum A'nın son %20'si).

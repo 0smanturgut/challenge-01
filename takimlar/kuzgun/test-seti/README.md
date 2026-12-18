@@ -34,9 +34,9 @@ Set (368 pencere, `training/test_seti_olustur.py`, tohum 2027):
 
 | Bölüm | Adet | İçerik |
 |---|---|---|
-| Deprem | 240 | Eğitimde kullanılmayan STEAD test olayları (`source_id` ayrık), ivmeye çevrilip kartın oturum B gürültüsüne eklenmiş. Tepe ivme 5-400 mg arasında log-düzgün seçilir; `pga_mg` pencerede ölçülen değerdir. P varışı pencerenin 2-10. saniyesinde |
+| Deprem | 240 | Eğitimde kullanılmayan STEAD test olayları (`source_id` ayrık), ivmeye çevrilip kartın oturum B gürültüsüne eklenmiş. Tepe ivme 5-400 mg arasında log-düzgün seçilir; `pga_mg` pencerede ölçülen değerdir (4.0-438 mg). P varışı pencerenin 2-10. saniyesinde |
 | Gerçek gürültü | 96 | Kartın oturum B kaydından çakışmayan 30 s pencereler |
-| Yanıltıcı darbe | 32 | Oturum B gürültüsüne eklenmiş kısa, güçlü titreşimler (kapı çarpması benzeri) |
+| Yanıltıcı darbe | 32 | Oturum B gürültüsüne yazılımla eklenmiş sentetik, kısa, güçlü titreşimler (kapı çarpması benzeri; `kaynak` = `kart_gurultusu_sentetik_darbe`) |
 
 - **Oturum B'nin ayrıklığı:** oturum B (17.12.2026 23:36-00:42), eğitim ve geliştirmede kullanılan oturum A'dan (22:49-23:34) sonra ayrı bir kayıt olarak alındı. Eğitimde hiç kullanılmadı.
 - **Gürültü pencereleri:** 96 + 32 pencere, B'nin boşluksuz parçalarındaki çakışmayan pencerelerin (129) neredeyse tamamıdır.
@@ -51,4 +51,4 @@ açık lisanslı sismik kayıtlar.
 - Lisans: CC BY 4.0.
 - Yapılan değişiklikler: hız kayıtları türevle ivmeye çevrildi; 1-20 Hz bandına süzüldü, 100 Hz'e örneklendi;
   tepe ivme yeniden ölçeklendi; rastgele 3B dönüşle kartın eksenlerine yansıtıldı; kartın oturum B gürültüsüne eklendi.
-- Oturum B gürültüsü ve yanıltıcı darbeler bu takımın kendi kaydıdır (Kuzgun, 17.12.2026). Bu veri depo lisansı (MIT) kapsamındadır (T3'ün forum yanıtı, konu 1090).
+- Oturum B gürültüsü bu takımın kendi kaydıdır (Kuzgun, 17.12.2026). Yanıltıcı darbeler kayıt değil, yazılımla üretilmiş sentetik sinyallerdir. Bu veri depo lisansı (MIT) kapsamındadır (T3'ün forum yanıtı, konu 1090).
