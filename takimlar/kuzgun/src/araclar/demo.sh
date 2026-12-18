@@ -3,7 +3,8 @@
 #
 #   bash src/araclar/demo.sh
 #
-# Ekran temizlenir ve Enter beklenir: ekran kaydını başlatın, sonra Enter'a basın. Akış:
+# Önce IMU ve C7x sınanır (kayda girmez). Sonra ekran temizlenir ve Enter beklenir: ekran kaydını
+# başlatın, sonra Enter'a basın. Akış:
 #   - kart, sensör ve model bilgisi;
 #   - kuzgun_sismo.canli: 30 s pencere dolar; 40. saniyede [2] numaralı kopyaya kayıtlı bir STEAD depremi
 #     (YAPAY VERİ) eklenir; [1] numaralı canlı şerit hiç değiştirilmez;
@@ -33,6 +34,36 @@ else
 fi
 
 printf '\033]0;KUZGUN-SİSMO demo\007'
+if [ "$KAYNAK" = imu ]; then
+    # Ön denetim: çekimden önce sensör ve hızlandırıcı hazır mı? TIDL ayrı süreçte denenir (çökse de betik sürer).
+    echo "Ön denetim: IMU ve C7x sınanıyor..."
+    if ! "${CALISTIR[@]}" python3 - <<'PY' | grep --line-buffered -E '^(IMU|C7x|SONUÇ)'
+from kuzgun_sismo import ayarlar
+from kuzgun_sismo.calistirici import altgraf_sayisi, tidl_deneme_sureci, tidl_var_mi
+from kuzgun_sismo.imu.icm20948 import ICM20948
+sorun = 0
+try:
+    imu = ICM20948(ayarlar.IMU_SPI)
+    kimlik = imu.kimlik(); imu.spi.kapat()  # yalnız okuma; sensör ayarına dokunulmaz
+    print(f"IMU : WHO_AM_I 0x{kimlik:02X}", "tamam" if kimlik == 0xEA else "BEKLENMEYEN (0xEA olmalı)")
+    sorun += kimlik != 0xEA
+except Exception as hata:
+    print(f"IMU : AÇILAMADI ({hata})"); sorun += 1
+if not tidl_var_mi():
+    print("C7x : TIDLExecutionProvider yok"); sorun += 1
+else:
+    hata = tidl_deneme_sureci(ayarlar.MODEL_YOLU, ayarlar.ARTIFACT_DIZINI, zaman_asimi=60)
+    print(f"C7x : {altgraf_sayisi(ayarlar.ARTIFACT_DIZINI)} alt graf,", "TIDL oturumu açıldı, tamam" if hata is None else hata)
+    sorun += hata is not None
+print("SONUÇ: hazır" if not sorun else "SONUÇ: SORUN VAR; demo CPU ile ya da hiç çalışmayabilir")
+raise SystemExit(1 if sorun else 0)
+PY
+    then
+        echo "Uyarı: ön denetim başarısız. Yine de sürdürmek için Enter, vazgeçmek için Ctrl+C."
+        read -r _
+    fi
+    sleep 2
+fi
 printf '\033[H\033[2J'
 echo "KUZGUN-SİSMO canlı demo hazır. Ekran kaydını başlatıp Enter'a basın."
 read -r _

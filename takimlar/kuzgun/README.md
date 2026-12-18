@@ -69,6 +69,18 @@ PYTHONPATH=src python3 -m kuzgun_sismo.canli --enjeksiyon 40,75 --pga 60,150
 cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
 ```
 
+Demo videosundaki akış tek komuttur. Normal kullanıcıyla, repo kök dizininden çalıştırılır; `sudo`'yu betik kendisi çağırır:
+
+```bash
+bash takimlar/kuzgun/src/araclar/demo.sh
+```
+
+Betiğin adımları:
+- IMU ve C7x'i sınar; bu adım kayda girmez.
+- Enter'ı bekler.
+- Giriş bilgisini gösterir, ardından 56 saniyelik canlı çalışmayı yapar.
+- Son resmî ölçümün özetini yazar.
+
 ## Model
 
 - **Mimari:** SismoNet-Lite. Tam evrişimli, 1B evrişimleri 1×K 2B evrişim olarak yazılmış bir ağ.
@@ -108,7 +120,9 @@ cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
 - **Eğitim süreci:** RunPod (x86_64, NVIDIA GPU), PyTorch. Ayrıntılar ve betikler `training/README.md`'de.
 - **Hızlandırıcıya derleme:**
   - Araç: TI edgeai-tidl-tools `11_00_06_00` (kartın C7x yazılımıyla uyumlu etiket), ONNX Runtime
-    TIDLCompilationProvider, **16 bit** nicemleme. Kalibrasyonda tepe genliğe göre katmanlı seçilmiş 50 geliştirme penceresi kullanılır. 8 bit, x86 öykünmesinde P F1'den 2.4 puan kaybettirdiği için 16 bit seçildi (aşağıda).
+    TIDLCompilationProvider, **16 bit** nicemleme.
+  - Kalibrasyon: STEAD eğitim bölümünden kurulan 600 pencerelik havuzun en yüksek genlikli 50 penceresi.
+  - Gerekçe: bu seçimle C7x çıktısı CPU ile örtüşüyor. 8 bit S F1'den 0.9 puan kaybettirip bir gürültü penceresinde alarm verdiği için 16 bit seçildi (aşağıda, "Nicemleme etkisi").
   - Betik: `training/tidl_derle.py`.
 - **Hızlandırıcıda / CPU'da çalışan kısım:**
   - C7x/MMA: ağın tamamı (Conv, Relu, Add).

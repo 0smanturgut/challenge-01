@@ -200,13 +200,14 @@ def kivilcim(degerler: np.ndarray, genislik: int, ust: float | None = None, log:
 
 
 def ciz(seritler, gunluk, calistirici, model_ms, simdi, bas, enjeksiyonlar, pga_ust):
-    genislik = max(40, min(90, shutil.get_terminal_size((100, 40)).columns - 22))
+    # şerit satırı = 19 karakter önek + şerit + 17 karakter sonek; terminalden taşıp kaymasın
+    genislik = max(40, min(90, shutil.get_terminal_size((130, 40)).columns - 37))
     saglayici = "C7x/MMA (TIDLExecutionProvider)" if calistirici.tidl_aktif else "CPU (hızlandırıcı yok)"
     satirlar = [
         "\033[H\033[J",
         f"\033[1mKUZGUN-SİSMO\033[0m  T3 Gemstone O1  |  model: {saglayici}  |  çıkarım {model_ms:.2f} ms  |  "
         f"{datetime.now():%H:%M:%S}  |  çalışma {simdi - bas:5.1f} s",
-        "-" * (genislik + 20),
+        "-" * (genislik + 36),
     ]
     for serit in seritler:
         durum = serit.durum(simdi)
@@ -244,7 +245,7 @@ def ciz_tampon(calistirici, simdi, bas, son_ornek, ornek_sayisi, enjeksiyonlar, 
         "\033[H\033[J",
         f"\033[1mKUZGUN-SİSMO\033[0m  T3 Gemstone O1  |  model: {saglayici}  |  {datetime.now():%H:%M:%S}  |  "
         f"çalışma {gecen:5.1f} s",
-        "-" * 100,
+        "-" * min(126, shutil.get_terminal_size((130, 40)).columns - 1),
         "Kart üstü ICM-20948 ivmeölçerden canlı akış (değiştirilmemiş):",
         f"  son örnek  ax {son_ornek[0]:8.2f} mg   ay {son_ornek[1]:8.2f} mg   az {son_ornek[2]:8.2f} mg   |  "
         f"{ornek_sayisi} örnek, {hz:.1f} Hz",
@@ -276,7 +277,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--olay", default="", help="eklenecek olayların --olaylar içindeki sırası (virgüllü; boş: sırayla)")
     ap.add_argument("--adim", type=float, default=0.5, help="çıkarım aralığı (s)")
     ap.add_argument("--sure", type=float, default=95.0, help="toplam süre (s); 0 = sınırsız")
-    ap.add_argument("--kayit", default="canli_gunluk.csv")
+    # repo dışına: çalıştırma takım klasöründe izlenmeyen dosya bırakmasın (ölçüm aracı bunu commit dışı değişiklik sayar)
+    ap.add_argument("--kayit", default="/tmp/kuzgun_canli_gunluk.csv")
     ap.add_argument("--ekransiz", action="store_true", help="ekran yerine yalnız günlük satırları yaz")
     args = ap.parse_args(argv)
 
