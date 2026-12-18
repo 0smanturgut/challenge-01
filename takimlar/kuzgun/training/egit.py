@@ -141,7 +141,10 @@ def main() -> int:
                     help="geliştirme kümesinin gürültüsü: eğitimde hiç görülmeyen kesir (ezberi yakalamak için)")
     ap.add_argument("--faz-orani", type=float, default=0.8, help="gürültüye faz karıştırma uygulanma olasılığı")
     ap.add_argument("--cikti", required=True)
-    ap.add_argument("--varyant", default="tam", choices=("tam", "genislemesiz"))
+    ap.add_argument("--varyant", default="tam", choices=("tam", "genislemesiz", "bulanik"))
+    ap.add_argument("--tutarlilik", type=float, default=0.0,
+                    help="kaydırma tutarlılığı kaybının ağırlığı (aday 2; 0 = kapalı): girdi bir örnek kaydırılınca "
+                         "olasılıkların değişmesi cezalandırılır")
     ap.add_argument("--donem", type=int, default=40)
     ap.add_argument("--adim", type=int, default=1500, help="dönem başına adım")
     ap.add_argument("--toplu", type=int, default=256)
@@ -207,8 +210,14 @@ def main() -> int:
             x, y = x.to(cihaz, non_blocking=True), y.to(cihaz, non_blocking=True)
             with torch.autocast(cihaz, enabled=cihaz == "cuda"):
                 z = model(x)
+                if args.tutarlilik > 0:
+                    # Aynı pencere bir örnek (0.01 s) sağa kaydırılmış; kare 8 örnek olduğundan hedef neredeyse aynı
+                    z_kay = model(F.pad(x[..., :-1], (1, 0, 0, 0), mode="replicate"))
             logp = F.log_softmax(z.float(), dim=1)
             kayip = -(agirlik * y[:, :, None, :] * logp).sum(1).mean()
+            if args.tutarlilik > 0:
+                fark = (logp.exp() - F.softmax(z_kay.float(), dim=1)) ** 2
+                kayip = kayip + args.tutarlilik * fark.sum(1)[..., 1:-1].mean()
             opt.zero_grad(set_to_none=True)
             olcek.scale(kayip).backward()
             olcek.step(opt)

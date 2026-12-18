@@ -56,7 +56,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--agirlik", help="eğitilmiş state_dict (.pt)")
     ap.add_argument("--rastgele", action="store_true", help="eğitilmemiş ağırlıklarla (yalnız derleme denemesi)")
-    ap.add_argument("--varyant", default="tam", choices=("tam", "genislemesiz"))
+    ap.add_argument("--varyant", default="tam", choices=("tam", "genislemesiz", "bulanik"))
     ap.add_argument("--cikti", required=True)
     args = ap.parse_args()
 

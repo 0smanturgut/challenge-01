@@ -49,6 +49,23 @@ class ConvBN(nn.Module):
         self.katlandi = True
 
 
+class Bulaniklastir(nn.Module):
+    """Sabit [1, 2, 1]/4 alçak geçiren süzgeç, kanal başına (derinlemesine evrişim, adım 1).
+
+    2 adımlı evrişimden önce konur (blur-pool, Zhang 2019): alt örneklemede örtüşmeyi (aliasing) azaltır,
+    böylece girdi bir örnek kayınca çıktının değişmesi azalır. Ağırlıklar öğrenilmez.
+    """
+
+    def __init__(self, c: int):
+        super().__init__()
+        cekirdek = torch.tensor([1.0, 2.0, 1.0]) / 4.0
+        self.register_buffer("w", cekirdek.view(1, 1, 1, 3).repeat(c, 1, 1, 1))
+        self.c = c
+
+    def forward(self, x):
+        return nn.functional.conv2d(x, self.w, padding=(0, 1), groups=self.c)
+
+
 class ArtikBlok(nn.Module):
     def __init__(self, c: int, k: int = 5, genisleme: int = 1):
         super().__init__()
@@ -61,14 +78,18 @@ class ArtikBlok(nn.Module):
 
 
 class SismoNetLite(nn.Module):
-    def __init__(self, kanallar=(16, 24, 32, 64), baglam_genisleme: int = 2, sinif: int = 3):
+    def __init__(self, kanallar=(16, 24, 32, 64), baglam_genisleme: int = 2, sinif: int = 3, bulanik: bool = False):
         super().__init__()
         c0, c1, c2, c3 = kanallar
+
+        def once(c):  # 2 adımlı evrişimden önce (yalnız "bulanik" varyantında)
+            return [Bulaniklastir(c)] if bulanik else []
+
         self.govde = nn.Sequential(
             ConvBN(3, c0, 7),
-            ConvBN(c0, c1, 7, adim=2), ArtikBlok(c1, 5),
-            ConvBN(c1, c2, 5, adim=2), ArtikBlok(c2, 5),
-            ConvBN(c2, c3, 5, adim=2), ArtikBlok(c3, 5), ArtikBlok(c3, 5),
+            *once(c0), ConvBN(c0, c1, 7, adim=2), ArtikBlok(c1, 5),
+            *once(c1), ConvBN(c1, c2, 5, adim=2), ArtikBlok(c2, 5),
+            *once(c2), ConvBN(c2, c3, 5, adim=2), ArtikBlok(c3, 5), ArtikBlok(c3, 5),
             ArtikBlok(c3, 5, genisleme=baglam_genisleme), ArtikBlok(c3, 5, genisleme=baglam_genisleme),
         )
         self.bas = nn.Conv2d(c3, sinif, (1, 1))
@@ -88,6 +109,8 @@ def model_olustur(varyant: str = "tam") -> SismoNetLite:
         return SismoNetLite()
     if varyant == "genislemesiz":      # TIDL genişlemeli evrişimi desteklemezse
         return SismoNetLite(baglam_genisleme=1)
+    if varyant == "bulanik":           # kaydırmaya dayanıklı aday 1 (training/README, "Planlanan deney")
+        return SismoNetLite(bulanik=True)
     raise ValueError(f"bilinmeyen varyant: {varyant}")
 
 
@@ -109,7 +132,7 @@ def mac_sayisi(model: nn.Module, girdi=(1, 3, 1, 3000)) -> int:
 
 
 if __name__ == "__main__":
-    for v in ("tam", "genislemesiz"):
+    for v in ("tam", "genislemesiz", "bulanik"):
         m = model_olustur(v)
         print(v, "parametre:", sum(p.numel() for p in m.parameters()), "MAC:", mac_sayisi(m),
               "çıktı:", tuple(m.eval()(torch.zeros(1, 3, 1, 3000)).shape))

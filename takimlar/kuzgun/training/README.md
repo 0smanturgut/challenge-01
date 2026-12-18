@@ -174,6 +174,12 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 3. A kaydında 10 başlangıçlı sürekli taramada yanlış alarm, model 2'den fazla değil.
 4. TIDL: ağ tek alt graf olarak C7x'te; C7x ile CPU arasındaki P F1 farkı en fazla 0.01; kartta model gecikmesi en fazla 3.5 ms.
 
+**Ölçüm araçları ve model 2'nin tabanı** (yalnız geliştirme verisi, 18.12.2026 akşamı, adaylar eğitilmeden önce):
+- Aday 1: `egit.py --varyant bulanik`. Aday 2: `egit.py --tutarlilik 1.0` (ağırlık deneyden önce 1.0 olarak sabitlendi).
+- Ölçüt 2: `training/kaydirma_tutarliligi.py`. A'nın son %20'sinden 2 s aralıklı, boşluksuz 240 pencere; her biri 0-7 örnek kaydırılır.
+  - Model 2: fark medyanı 0.0185 (aday için sınır: en fazla 0.0093), %90'lık 0.081; eşiği aşan pencere 0 (`docs/tutarlilik_model2_dev.json`).
+- Ölçüt 3: `training/surekli_alarm.py --kayit <A> --kaydirma 0 0.01 … 0.09`.
+
 **Karar son saati:** 19.12.2026 22:00.
 - Ölçütler sağlanmazsa model 2 kalır; deney "denendi, alınmadı" diye buraya yazılır.
 - Sağlanırsa 20.12.2026'da resmî ölçüm yenilenir. B, C, D ve E sonuçları, iyi ya da kötü, iki model için de raporlanır.
