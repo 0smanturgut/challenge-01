@@ -3,10 +3,12 @@
 T3 Gemstone O1'in kart üstü ICM-20948 ivmeölçerinden gelen titreşimde depremin P ve S dalgalarının varış
 anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz SismoNet-Lite modeliyle gerçek zamanlı bulur.
 
-> **Durum (18.12.2026):** model eğitildi ve asıl test setiyle CPU'da değerlendirildi (P F1 0.838, kesintisiz
-> 63.5 dakikalık gerçek kart gürültüsünde 0 yanlış alarm). TIDL derlemesinde ağın tamamı tek alt grafta, yani C7x'te.
-> Uzaktan erişim kartında Edge AI paketi kurulu olmadığı için C7x üzerinde çalıştırma henüz doğrulanamadı
-> (ayrıntı: [Sonuçlar](#sonuçlar)).
+> **Durum (18.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü.
+> - P F1 0.836.
+> - Model gecikmesi 2.36 ms; A53 CPU'ya göre 8.3 kat hızlı.
+> - Kesintisiz 63.5 dakikalık gerçek kart gürültüsünde 0 yanlış alarm.
+>
+> Ayrıntı: [Sonuçlar](#sonuçlar).
 
 ## Problem ve kullanım senaryosu
 
@@ -114,27 +116,37 @@ cd ../.. && sudo python3 olcum/calistir.py --takim kuzgun
 
 ## Sonuçlar
 
-Asıl test seti, eğitilmiş model (`model/sismonet.onnx`), eşik 0.5 (geliştirme kümesinde seçildi).
-Ölçüm `degerlendir.sh` ile yapıldı; çıktılar `sonuc.json` ve `tahminler.csv`.
+Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifacts/`), eşik 0.5 (geliştirme kümesinde seçildi).
+Ölçüm kartta (uzaktan erişim kartı o1-03, 18.12.2026) resmî `olcum/calistir.py` ile yapıldı. Araç, `degerlendir.sh`'ı ağ bağlantısı kapalıyken çalıştırdı.
+Çıktılar `docs/kart_olcumu_20261218/` altında: `sonuc.json`, `durum.json`, `calistirma.log`, `tahminler.csv`.
 
-| | KUZGUN-SİSMO | STA/LTA (aynı test seti) |
+| | KUZGUN-SİSMO, C7x | aynı model, A53 CPU | STA/LTA (aynı test seti) |
+|---|---|---|---|
+| **P dalgası F1 (±0.5 s)** | **0.836** | 0.838 | 0.561 |
+| P kesinlik / duyarlılık | 0.907 / 0.775 | 0.912 / 0.775 | 0.552 / 0.571 |
+| P varış zamanı ortalama hatası | 0.071 s | 0.070 s | — |
+| S dalgası F1 / ortalama hata | 0.897 / 0.096 s | 0.915 / 0.090 s | yöntem S seçmez |
+| P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.89 / 0.89 | 0.57 / 0.88 / 0.91 | — |
+| Yanlış alarm, 128 gürültü ve darbe penceresi | 1 pencere (saatte 0.94) | 1 pencere | — |
+| **Yanlış alarm, 63.5 dk kesintisiz kayıt** | **0** | 0 | — |
+
+| Hız (kartta) | C7x/MMA | A53 CPU |
 |---|---|---|
-| **P dalgası F1 (±0.5 s)** | **0.838** | 0.561 |
-| P kesinlik / duyarlılık | 0.912 / 0.775 | 0.552 / 0.571 |
-| P varış zamanı ortalama hatası | 0.070 s | — |
-| S dalgası F1 / ortalama hata | 0.915 / 0.090 s | yöntem S seçmez |
-| P duyarlılığı: 5-20 / 20-100 / 100+ mg | 0.57 / 0.88 / 0.91 | — |
-| Yanlış alarm, 128 gürültü ve darbe penceresi | 1 pencere (saatte 0.94) | — |
-| **Yanlış alarm, 63.5 dk kesintisiz kayıt** | **0** | — |
+| **Model gecikmesi ortalama / p95** | **2.36 / 2.45 ms** | 19.64 / 20.53 ms |
+| TI'ın ölçtüğü C7x işlem süresi | 1.40 ms | — |
+| Uçtan uca (ön işleme + model + karar) ortalama / p95 | 7.26 / 7.47 ms | — |
+| FPS (uçtan uca, pencere/s) | 137.8 | — |
+| Hız kazancı (model) | **8.3×** | 1× |
 
 - **STA/LTA:** temel yöntemdir. Parametreleri (STA, LTA, eşik) **test setinin kendisinde** en iyi F1'e göre tarandı; yani ona iyimser davranıldı.
 - **Kesintisiz kayıt:** canlı demoyla aynı karar mantığı 0.5 s adımla çalıştırıldı. Bu ölçümde 0 yanlış alarm, yalnız-S alarm kuralı (`S_YALNIZ_ESIK`) eklendikten sonra elde edildi. Bu kural, oturum B'nin demo oynatmasında fark edilen bir sorun üzerine eklendi; kuraldan önce aynı kayıtta 1 yanlış alarm vardı.
 - **İlk model:** ezberleyen ilk model aynı test setinde P F1 0.708 ve saatte 73 yanlış alarm verdi.
+- **Uçtan uca süre:** ön işlemenin (yeniden örnekleme, süzgeç, asinh) A53'teki payı ~4.9 ms. Canlı demo 0.5 s'de bir pencere işlediği için bütçenin %2'sinden azı kullanılıyor.
 
 **Hızlandırıcı:**
 
-- **Derleme:** TIDL derlemesinde ağın 39 düğümünün tamamı tek alt grafa, yani C7x/MMA'ya düştü (`model/artifacts/derleme_raporu.json`).
-- **Nicemleme etkisi:** TIDL x86 öykünmesinde, aynı 600 geliştirme penceresinde ölçüldü (`training/tidl_dogruluk.py`). Kartın C7x'i ile birebir aynı sonucu vermesi beklenir:
+- **Derleme:** TIDL derlemesinde ağın 39 düğümünün tamamı tek alt grafa, yani C7x/MMA'ya düştü (`model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`).
+- **Nicemleme etkisi:** TIDL x86 öykünmesinde, aynı 600 geliştirme penceresinde ölçüldü (`training/tidl_dogruluk.py`):
 
   | | P F1 | S F1 | Gürültü penceresinde alarm |
   |---|---|---|---|
@@ -142,17 +154,13 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx`), eşik 0.5 (geliştir
   | **TIDL 16 bit (repoda)** | **0.818** | **0.865** | 0 / 230 |
   | TIDL 8 bit | 0.800 | 0.837 | 0 / 230 |
 
-  Bazı büyük genlikli pencerelerde 16 bitte de belirgin bir olasılık farkı kalıyor; inceleme `training/README.md`'de.
-- **C7x'te çalıştırma henüz doğrulanamadı:** kullandığımız uzaktan erişim kartında (o1-01) `t3-gem-o1-edgeai` ve bağımlılıkları kurulu değil, `/opt/t3-edgeai-env` dosyası yok. Paket kurmak yasak olduğu için durum T3'e bildirildi.
-  - Bu ortamda `degerlendir.sh` TIDL oturumunu önce ayrı bir süreçte dener. O süreç çökerse (bu kartta çıkış kodu -11) model CPU'da çalışır ve sonuçta `tidl_aktif: 0` yazar.
-
-| Ölçüm | Değer |
-|---|---|
-| Gecikme ortalama / p95, A53 CPU (uzaktan erişim kartı)¹ | 19.7 / 20.4 ms |
-| Uçtan uca pencere hızı, A53 CPU¹ | 40.8 pencere/s |
-| Gecikme, C7x | referans ortamlı kartta ölçülecek |
-
-¹ 17.12.2026'da aynı mimarideki eğitilmemiş modelle ölçüldü. Çizge ve işlem sayısı aynı olduğu için gecikme ağırlıklardan bağımsızdır; eğitilmiş modelle yeniden ölçülecek.
+  Kartta da benzer tablo var: C7x'te P F1 0.836, CPU'da 0.838. Bazı büyük genlikli pencerelerde 16 bitte de belirgin bir olasılık farkı kalıyor (en büyük 0.94); inceleme `training/README.md`'de.
+- **Ölçüm ortamı:**
+  - **Kartlardaki durum:** Denediğimiz iki uzaktan erişim kartında (o1-01, o1-03) `t3-gem-o1-edgeai` ve bağımlılıkları kurulu değildi; `/opt/t3-edgeai-env` dosyası da yoktu. C7x'ler ise Edge AI yazılımıyla (`vision_apps_eaik`) çalışıyordu.
+  - **Yöntem:** Sisteme paket kurmadan, T3'ün apt deposundaki resmî paketleri `apt-get download` ile indirdik ve home klasörüne açtık: `arm-tidl-j722s`, `libti-vision-apps-j722s`, `t3-onnxruntime`, `ti-rpmsg-char` ve `t3-gem-o1-edgeai` içindeki `onnxruntime_tidl` tekerleği.
+  - **Çalıştırma:** Ölçüm `LD_LIBRARY_PATH` ve `PYTHONPATH` ile bu kopyaya yönlendirildi; adımlar `src/araclar/edgeai_kullanici_alani.sh` içinde. Referans ortamda aynı kitaplıklar sistem yollarındadır.
+  - **Kartlar arası fark:** o1-01'de bu yöntem çalışmadı (OpenVX IPC hatası); o1-03'te çalıştı.
+  - **Çökme sigortası:** TIDL oturumu açılamazsa `degerlendir.sh` modeli CPU'da çalıştırır ve sonuçta `tidl_aktif: 0` yazar. TIDL önce ayrı bir süreçte denendiği için C7x tarafındaki bir çökme ölçümü durdurmaz.
 
 `degerlendir.sh` aynı test setini hızlandırıcıda ve yalnız CPU'da çalıştırır. Sonuçta hız kazancı
 (`hizlanma_kat`), iki çıktı arasındaki en büyük olasılık farkı ve CPU ile elde edilen F1 raporlanır.

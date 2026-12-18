@@ -50,7 +50,8 @@ def main() -> int:
     ap.add_argument("--model", default=ayarlar.MODEL_YOLU)
     ap.add_argument("--artifacts", default=ayarlar.ARTIFACT_DIZINI)
     ap.add_argument("--tekrar", type=int, default=200)
-    ap.add_argument("--rapor", default="tidl_dene_rapor.json")
+    ap.add_argument("--rapor", default="/tmp/kuzgun_tidl_dene_rapor.json",
+                    help="JSON rapor; takım klasörünün dışında, ölçümde commit dışı değişiklik görünmesin")
     args = ap.parse_args()
 
     import onnxruntime as ort
