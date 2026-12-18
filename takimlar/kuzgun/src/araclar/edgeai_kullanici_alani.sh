@@ -13,9 +13,15 @@ set -euo pipefail
 HEDEF=$(realpath -m "${1:-$HOME/kuzgun/eai}")
 PAKETLER="arm-tidl-j722s libti-vision-apps-j722s t3-onnxruntime ti-rpmsg-char"
 
-mkdir -p "$HEDEF/paket"
+# Paket listesi de root'suz, HEDEF içine indirilir (sistemin apt listeleri boş olabilir; dokunulmaz).
+# Yalnız T3'ün kendi depoları (/etc/apt/sources.list.d/gemstone.list) okunur.
+APT=(apt-get -q -o Debug::NoLocking=1 -o APT::Sandbox::User="$(id -un)"
+     -o Dir::State::Lists="$HEDEF/apt/lists" -o Dir::Cache="$HEDEF/apt/cache"
+     -o Dir::Etc::SourceList=/etc/apt/sources.list.d/gemstone.list -o Dir::Etc::SourceParts=-)
+mkdir -p "$HEDEF/paket" "$HEDEF/apt/lists/partial" "$HEDEF/apt/cache/archives/partial"
+"${APT[@]}" update
 cd "$HEDEF/paket"
-apt-get download $PAKETLER t3-gem-o1-edgeai
+"${APT[@]}" download $PAKETLER t3-gem-o1-edgeai
 for p in $PAKETLER; do
     dpkg-deb -x "$(ls "${p}"_*.deb | head -1)" "$HEDEF"
 done
@@ -30,7 +36,7 @@ done
 
 # Referans ortamın kurulum betiği de numpy<2 ve aynı tekerleği kurar
 python3 -m pip install --quiet --target "$HEDEF/py" "numpy<2" "$HEDEF"/opt/whl_packages/onnxruntime_tidl-*.whl
-rm -f "$HEDEF"/paket/*.deb
+rm -rf "$HEDEF"/paket/*.deb "$HEDEF/apt"
 
 echo "Hazır. Örnek (repo kök dizininden):"
 echo "  sudo env LD_LIBRARY_PATH=$L PYTHONPATH=$HEDEF/py python3 olcum/calistir.py --takim kuzgun"

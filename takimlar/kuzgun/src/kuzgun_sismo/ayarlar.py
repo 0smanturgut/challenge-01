@@ -26,6 +26,9 @@ S_ESIK = 0.5
 # sağ ucunda bağlamsız beliren P bazen S sanılıyordu; bu erken S alarmı asıl P alarmını bastırıyordu.
 S_YALNIZ_ESIK = 0.7
 S_YALNIZ_BAGLAM_SN = 2.0
+# Canlı akışta, P'si hâlâ pencerede olan bir olayın S tahmini, bu kadar daha olasılıklı bir S fazı
+# görülürse düzeltilir (canli.Serit).
+S_DUZELTME_FARKI = 0.15
 
 # Değerlendirme (metrik.py)
 TOLERANS_SN = 0.5             # P/S varış zamanı eşleşme toleransı

@@ -1,0 +1,74 @@
+#!/bin/bash
+# Demo videosu çekimi için: kartta, kartın kendi IMU'suyla canlı çalışma (~70 s).
+#
+#   bash src/araclar/demo.sh
+#
+# Ekran temizlenir ve Enter beklenir: ekran kaydını başlatın, sonra Enter'a basın. Akış:
+#   - kart, sensör ve model bilgisi;
+#   - kuzgun_sismo.canli: 30 s pencere dolar; 40. saniyede [2] numaralı kopyaya kayıtlı bir STEAD depremi
+#     (YAPAY VERİ) eklenir; [1] numaralı canlı şerit hiç değiştirilmez;
+#   - bu kartta yapılmış son resmî ölçümün (olcum/calistir.py) özeti, varsa.
+# Referans ortamda /opt/t3-edgeai-env kullanılır. O dosya yoksa (bkz. edgeai_kullanici_alani.sh)
+# EAI klasöründeki kullanıcı alanı kopyası kullanılır.
+set -euo pipefail
+
+TAKIM=$(cd "$(dirname "$0")/../.." && pwd)
+REPO=$(cd "$TAKIM/../.." && pwd)
+EAI=${EAI:-$HOME/kuzgun/eai}
+KAYNAK=${KAYNAK:-imu}          # geliştirme için bir .npz kaydı verilebilir
+SURE=${SURE:-56}
+ENJEKSIYON=${ENJEKSIYON:-40}
+PGA=${PGA:-60}
+cd "$TAKIM"
+
+CANLI=(python3 -m kuzgun_sismo.canli --kaynak "$KAYNAK" --sure "$SURE" --enjeksiyon "$ENJEKSIYON" --pga "$PGA"
+       --kayit /tmp/kuzgun_demo_gunluk.csv)
+if [ "$KAYNAK" != imu ]; then
+    CANLI+=(--saglayici cpu --hiz "${HIZ:-1}")
+    CALISTIR=(env PYTHONPATH=src)
+elif [ -f /opt/t3-edgeai-env ]; then
+    CALISTIR=(sudo bash -c 'source /opt/t3-edgeai-env >/dev/null 2>&1; export PYTHONPATH=src; exec "$@"' _)
+else
+    CALISTIR=(sudo env LD_LIBRARY_PATH="$EAI/usr/lib" PYTHONPATH="src:$EAI/py")
+fi
+
+printf '\033]0;KUZGUN-SİSMO demo\007'
+printf '\033[H\033[2J'
+echo "KUZGUN-SİSMO canlı demo hazır. Ekran kaydını başlatıp Enter'a basın."
+read -r _
+printf '\033[H\033[2J'
+model=$( { tr -d '\0' < /proc/device-tree/model; } 2>/dev/null || echo "bilinmiyor")
+cat <<BILGI
+KUZGUN-SİSMO  ·  depremde P ve S dalgalarını kart üstünde yakalama
+
+  Kart     : $model, uzaktan erişim kartı $(hostname)
+  Zaman    : $(date '+%d.%m.%Y %H:%M:%S')
+  Sensör   : kartın kendi ICM-20948 ivmeölçeri; kartın durduğu ortamın gerçek titreşimi
+  Model    : SismoNet-Lite (199 bin parametre), TIDL ile C7x/MMA'da
+
+Program başlıyor...
+BILGI
+sleep 4
+
+# TIDL kitaplığının açılış ve kapanış günlükleri ekranı kaydırmasın (alt graf satırı kalır)
+"${CALISTIR[@]}" "${CANLI[@]}" | grep --line-buffered -v -E '^(APP:|REMOTE_SERVICE:|[0-9]+\.[0-9]+ s: |libtidl_onnxrt_EP)' || true
+
+ozet=$(ls -d "$REPO"/sonuclar/*/kuzgun/cikti/sonuc.json 2>/dev/null | tail -1 || true)
+if [ -n "$ozet" ]; then
+    python3 - "$ozet" <<'PY'
+import json, sys
+from pathlib import Path
+yol = Path(sys.argv[1]); s = json.loads(yol.read_text()); e = s["ek_metrikler"]
+zaman = yol.parents[2].name
+print(f"\nSon resmî ölçüm (olcum/calistir.py, {zaman[6:8]}.{zaman[4:6]}.{zaman[:4]} {zaman[9:11]}:{zaman[11:13]}, "
+      f"{s['ornek_sayisi']} test örneği):")
+print(f"  P dalgası F1 {s['metrik_degeri']:.3f}   S dalgası F1 {e['s_f1']:.3f}   (STA/LTA P F1 {e['sta_lta_p_f1']:.3f})")
+print(f"  Model gecikmesi: C7x {s['gecikme_ort_ms']:.2f} ms, CPU {e['cpu_gecikme_ort_ms']:.2f} ms "
+      f"({e['hizlanma_kat']:.1f} kat hızlı)   TIDL etkin: {'evet' if e['tidl_aktif'] else 'hayır'}")
+print(f"  Kesintisiz {e['surekli_kayit_dk']:.1f} dakikalık kart gürültüsünde yanlış alarm: "
+      f"{int(e['surekli_yanlis_alarm_sayisi'])}")
+PY
+fi
+echo
+echo "Demo bitti."
+read -r _

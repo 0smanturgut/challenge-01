@@ -3,6 +3,8 @@
     sudo su; source /opt/t3-edgeai-env
     PYTHONPATH=src python3 -m kuzgun_sismo.canli --enjeksiyon 40,75 --sure 95
 
+Demo videosu için hazır betik: src/araclar/demo.sh (aynı programı açıklamalarla çalıştırır).
+
 Ekranda iki şerit vardır:
   [1] CANLI     kartın ICM-20948 akışı, hiçbir değişiklik yapılmadan modele verilir.
   [2] KOPYA     aynı canlı akışın kopyası + belirtilen anlarda eklenen kayıtlı bir deprem (STEAD test olayı).
@@ -28,7 +30,7 @@ from pathlib import Path
 import numpy as np
 
 from . import ayarlar, karar, onislem
-from .calistirici import Calistirici
+from .calistirici import Calistirici, altgraf_sayisi
 
 BLOKLAR = "▁▂▃▄▅▆▇█"
 KOK = Path(__file__).resolve().parents[2]
@@ -145,11 +147,26 @@ class Serit:
             return
         s_an = pencere_bas + s.zaman_sn
         acik = self.olaylar[-1] if self.olaylar and self.olaylar[-1]["s"] is None else None
+        son = self.olaylar[-1] if self.olaylar else None
         if acik is not None and s_an > acik["p"] + 0.5:
             acik["s"] = s_an
+            acik["s_olasilik"] = s.olasilik
             uyari = s_an - acik["algilama"]
             mesaj = (f"[{self.ad}] S dalgası algılandı, olasılık {s.olasilik:.2f}; "
                      f"P alarmı S'den {uyari:.1f} s önce verildi")
+            if gercek is not None:
+                mesaj += f" (gerçek S'ye göre hata {s_an - gercek.s_an:+.2f} s)"
+            gunluk.append((simdi, mesaj))
+        elif (son is not None and son["p"] is not None and son["s"] is not None
+              and simdi - son["p"] < ayarlar.PENCERE_SN - 1.0 and s_an > son["p"] + 0.5
+              and abs(s_an - son["s"]) > 1.0 and s.olasilik >= son["s_olasilik"] + ayarlar.S_DUZELTME_FARKI):
+            # Model P'nin kodasındaki güçlü bir ikincil fazı da S sayabiliyor (~0.6); gerçek S gelince daha yüksek
+            # olasılıkla (~0.9) görünür. Pencere bazlı değerlendirmedeki gibi en güçlü S seçilsin diye,
+            # P hâlâ penceredeyken belirgin biçimde daha güçlü bir S fazı görülürse S tahmini düzeltilir.
+            son["s"] = s_an
+            son["s_olasilik"] = s.olasilik
+            mesaj = (f"[{self.ad}] S tahmini düzeltildi: daha güçlü S fazı, olasılık {s.olasilik:.2f}; "
+                     f"P alarmı S'den {s_an - son['algilama']:.1f} s önce verildi")
             if gercek is not None:
                 mesaj += f" (gerçek S'ye göre hata {s_an - gercek.s_an:+.2f} s)"
             gunluk.append((simdi, mesaj))
@@ -157,7 +174,8 @@ class Serit:
               and ayarlar.S_YALNIZ_BAGLAM_SN <= simdi - s_an < 10.0
               and all(abs(s_an - olay_ani(o)) > 15.0 for o in self.olaylar)):
             # P kaçırıldı ama S güçlü: geç de olsa alarm ver (erken uyarıda alarm vermemekten iyidir)
-            self.olaylar.append({"p": None, "s": s_an, "algilama": simdi, "p_olasilik": 0.0})
+            self.olaylar.append({"p": None, "s": s_an, "algilama": simdi, "p_olasilik": 0.0,
+                                 "s_olasilik": s.olasilik})
             mesaj = f"[{self.ad}] S dalgası algılandı (P kaçırıldı), olasılık {s.olasilik:.2f}, gecikme {simdi - s_an:.1f} s"
             if gercek is not None:
                 mesaj += f", gerçek S'ye göre hata {s_an - gercek.s_an:+.2f} s"
@@ -211,6 +229,38 @@ def ciz(seritler, gunluk, calistirici, model_ms, simdi, bas, enjeksiyonlar, pga_
     sys.stdout.flush()
 
 
+def ciz_tampon(calistirici, simdi, bas, son_ornek, ornek_sayisi, enjeksiyonlar, altgraf):
+    """İlk 30 s: model penceresi dolarken canlı IMU değerlerini gösterir (ekran boş kalmasın)."""
+    saglayici = "C7x/MMA (TIDLExecutionProvider)" if calistirici.tidl_aktif else "CPU (hızlandırıcı yok)"
+    if calistirici.tidl_aktif:
+        model_satiri = f"Model: SismoNet-Lite, TIDL ile derlenmiş; {altgraf} alt graf, tüm katmanlar C7x/MMA'da."
+    else:
+        model_satiri = "Model: SismoNet-Lite, CPU'da (TIDL oturumu açılamadı)."
+    planli = ", ".join(f"{e.baslangic - bas:.0f}. saniyede {e.olay.ad} ({e.pga_mg:.0f} mg)" for e in enjeksiyonlar)
+    gecen = simdi - bas
+    dolu = int(40 * min(gecen / ayarlar.PENCERE_SN, 1.0))
+    hz = ornek_sayisi / gecen if gecen > 0 else 0.0
+    satirlar = [
+        "\033[H\033[J",
+        f"\033[1mKUZGUN-SİSMO\033[0m  T3 Gemstone O1  |  model: {saglayici}  |  {datetime.now():%H:%M:%S}  |  "
+        f"çalışma {gecen:5.1f} s",
+        "-" * 100,
+        "Kart üstü ICM-20948 ivmeölçerden canlı akış (değiştirilmemiş):",
+        f"  son örnek  ax {son_ornek[0]:8.2f} mg   ay {son_ornek[1]:8.2f} mg   az {son_ornek[2]:8.2f} mg   |  "
+        f"{ornek_sayisi} örnek, {hz:.1f} Hz",
+        "",
+        f"Model penceresi doluyor (30 s): [{'#' * dolu}{'.' * (40 - dolu)}] {min(gecen, ayarlar.PENCERE_SN):4.1f} s",
+        "",
+        model_satiri,
+        "Pencere dolunca her 0.5 s'de son 30 s iki şerit için modelden geçer:",
+        "  [1] canlı akışın kendisi (hiç değiştirilmez),",
+        "  [2] aynı akışın kopyası; üzerine kayıtlı bir deprem eklenir (YAPAY VERİ).",
+        f"Kopyaya ekleme: {planli or 'yok'}",
+    ]
+    sys.stdout.write("\n".join(satirlar) + "\n")
+    sys.stdout.flush()
+
+
 # --------------------------------------------------------------------------- ana döngü
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -223,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--olaylar", default=str(Path(__file__).with_name("demo_olaylar.npz")))
     ap.add_argument("--enjeksiyon", default="40,75", help="kopyaya deprem eklenecek anlar (s, virgüllü)")
     ap.add_argument("--pga", default="60,150", help="eklenen depremlerin tepe ivmesi (mg, virgüllü)")
+    ap.add_argument("--olay", default="", help="eklenecek olayların --olaylar içindeki sırası (virgüllü; boş: sırayla)")
     ap.add_argument("--adim", type=float, default=0.5, help="çıkarım aralığı (s)")
     ap.add_argument("--sure", type=float, default=95.0, help="toplam süre (s); 0 = sınırsız")
     ap.add_argument("--kayit", default="canli_gunluk.csv")
@@ -234,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
     rng = np.random.default_rng(5)
     anlar = [float(v) for v in args.enjeksiyon.split(",") if v.strip()]
     pgalar = [float(v) for v in args.pga.split(",") if v.strip()]
+    siralar = [int(v) for v in args.olay.split(",") if v.strip()] or list(range(len(olaylar)))
 
     kaynak = imu_kaynagi(args.aygit) if args.kaynak == "imu" else dosya_kaynagi(args.kaynak, args.hiz)
     tampon_t: deque = deque()
@@ -244,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
     enjeksiyonlar: list[Enjeksiyon] = []
     bas = None
     sonraki = None
+    sonraki_tampon = 0.0
     model_ms = 0.0
     pga_ust = max(pgalar) if pgalar else 100.0
 
@@ -256,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
                     bas = float(zaman[0])
                     sonraki = bas + ayarlar.PENCERE_SN
                     for k, an in enumerate(anlar):
-                        enjeksiyonlar.append(Enjeksiyon(bas + an, olaylar[k % len(olaylar)],
+                        enjeksiyonlar.append(Enjeksiyon(bas + an, olaylar[siralar[k % len(siralar)] % len(olaylar)],
                                                         pgalar[k % len(pgalar)] if pgalar else 80.0,
                                                         np.linalg.qr(rng.normal(size=(3, 3)))[0]))
                 tampon_t.extend(zaman.tolist())
@@ -266,6 +319,10 @@ def main(argv: list[str] | None = None) -> int:
                     tampon_t.popleft()
                     tampon_x.popleft()
                 if simdi < sonraki:
+                    if not args.ekransiz and simdi - bas < ayarlar.PENCERE_SN and simdi >= sonraki_tampon:
+                        ciz_tampon(calistirici, simdi, bas, blok[-1], len(tampon_t), enjeksiyonlar,
+                                   altgraf_sayisi(args.artifacts))
+                        sonraki_tampon = simdi + args.adim
                     continue
                 sonraki = simdi + args.adim
                 t = np.fromiter(tampon_t, dtype=np.float64)
