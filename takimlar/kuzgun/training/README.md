@@ -18,6 +18,7 @@ Eğitim verisi bu klasöre konmaz.
 | `test_seti_olustur.py` | Teslimdeki `test-seti/` ve canlı demonun olay dosyası | RunPod |
 | `tidl_dogruluk.py` | Aynı pencerelerde CPU (float) ve TIDL öykünmesi (8/16 bit) P/S F1 karşılaştırması | RunPod |
 | `surekli_alarm.py` | Sürekli kart kaydında canlı demo mantığıyla saatlik yanlış alarm; `--kaydirma` ile farklı adım zamanlamaları | her yerde (ONNX Runtime) |
+| `instance_hn.py` | Gerçek ivmeölçer sınaması: INSTANCE HN kayıtlarından deprem havuzu (HTTP aralık okumasıyla) | RunPod (h5py, fsspec, pandas) |
 | `akis_uyari.py` | Test depremlerini sürekli gürültüye canlı demonun koduyla ekleyip tespit gecikmesini ve uyarı süresini ölçer | her yerde (ONNX Runtime) |
 
 ## Veri ve etiketler
