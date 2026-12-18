@@ -262,6 +262,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 - **Kurulum:**
   - Teslimdeki test setinin tarifi kullanıldı: oturum B gürültüsü, tepe ivme 5-400 mg, 240 deprem + 96 gürültü + 32 darbe. Tek fark, kayıt zaten ivme olduğu için türev alınmaması.
   - Model ve eşikler değişmedi; ölçüm CPU'da yapıldı.
+  - STA/LTA parametreleri, teslimdeki test setinde taranan değerlerle aynı; bu set için yeniden taranmadı.
 
   | | Teslimdeki test seti | Gerçek ivmeölçer (INSTANCE HN) |
   |---|---|---|
@@ -356,6 +357,7 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
     - Kayıt bitince dosyanın SHA-256 özeti, hiçbir analizden önce repoya yazılacak.
     - Tarama: `training/surekli_alarm.py --kaydirma 0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09`, model, eşik ve kural `bef7ea0`'daki gibi.
     - Raporlanacak: tek başlangıçlı tarama ve 10 başlangıcın ortalaması (saatlik yanlış alarm), sonuç ne olursa olsun.
+    - Kayıt alındı (analizden önce yazıldı): o1-05, 19:01-20:31, 90.0 dakika, 558.807 örnek, FIFO taşması 0. SHA-256 `0bff4291750dcb507ce62b2010bb47232c4a7fdde61fbfcecbbce333c1e1a56a`; dosya `docs/kayitlar/` altında.
   - Kalıcı çözüm kaydırmaya dayanıklı bir model olur: örtüşmeyi (aliasing) önleyen alt örnekleme ve eğitimde rastgele örnek kaydırma. Bu, yalnız geliştirme verisiyle ayarlanıp yeni bir kör kayıtla sınanmalı.
 
 ## Demo videosu

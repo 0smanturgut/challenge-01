@@ -46,5 +46,17 @@
   "fifo_tasma": 0,
   "sha256": "67e79f31c716e067ceba02ba3f6955ef017ffa725288ffceeca545a901339892",
   "bayt": 5707533
+ },
+ {
+  "dosya": "imu_E_20261218_190110.npz",
+  "oturum": "E",
+  "kart": "o1-05",
+  "baslangic": "20261218_190110",
+  "sure_sn": 5400.0,
+  "ornek": 558807,
+  "odr_hz": 103.482,
+  "fifo_tasma": 0,
+  "sha256": "0bff4291750dcb507ce62b2010bb47232c4a7fdde61fbfcecbbce333c1e1a56a",
+  "bayt": 5959002
  }
 ]

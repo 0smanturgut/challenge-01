@@ -9,6 +9,7 @@ Kişisel veri içermez: yalnızca masadaki kartın titreşimi. Tam SHA-256 özet
 | B | o1-01 | 17.12.2026 23:35 | 66.7 dk | 409.140 | 5 | `a222f387fe5ba9b7…` | test seti gürültüsü; boşluksuz parçaları `test-seti/surekli/imu_b_kesintisiz.npz` ve test pencerelerinde |
 | C | o1-03 | 18.12.2026 08:54 | 75.0 dk | 466.105 | 0 | `5ebf80ac62b3299a…` | kör ölçüm (kayıt, model `3ed12fc`'de dondurulduktan sonra alındı); sonra model 3 denemesinde ve provalarda da kullanıldı; dosya burada |
 | D | o1-03 | 18.12.2026 10:17 | 88.0 dk | 546.761 | 0 | `67e79f31c716e067…` | kör ölçüm; dosya burada |
+| E | o1-05 | 18.12.2026 19:01 | 90.0 dk | 558.807 | 0 | `0bff4291750dcb50…` | kör sınama (README'deki önceden yazılmış plan); dosya burada |
 
 - Dosya biçimi: `zaman_sn` [N], `ivme_mg` [N, 3], `odr_hz`, `meta` (oturum, aygıt, ayarlar).
 - Kör ölçümü yeniden üretmek (CPU yeter, kart gerekmez; takım klasöründen):
