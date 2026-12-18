@@ -179,6 +179,7 @@ Derleme sonunda `model/artifacts/derleme_raporu.json` şunları gösterir:
 - Ölçüt 2: `training/kaydirma_tutarliligi.py`. A'nın son %20'sinden 2 s aralıklı, boşluksuz 240 pencere; her biri 0-7 örnek kaydırılır.
   - Model 2: fark medyanı 0.0185 (aday için sınır: en fazla 0.0093), %90'lık 0.081; eşiği aşan pencere 0 (`docs/tutarlilik_model2_dev.json`).
 - Ölçüt 3: `training/surekli_alarm.py --kayit <A> --kaydirma 0 0.01 … 0.09`.
+  - Model 2: 10 başlangıçta toplam 429 dk, 0 yanlış alarm; P olasılığının %99'luk değeri 0.18-0.27 (`docs/surekli_model2_A.json`, CPU, adaylar eğitilmeden önce).
 
 **Karar son saati:** 19.12.2026 22:00.
 - Ölçütler sağlanmazsa model 2 kalır; deney "denendi, alınmadı" diye buraya yazılır.
