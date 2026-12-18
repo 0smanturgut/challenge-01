@@ -201,6 +201,17 @@ gerçek ivmeölçer (kuvvetli yer hareketi, kanal kodu HN) dalga biçiminde de �
 - Tepe ivme 5-400 mg arasında log-düzgün, rastgele 3B dönüş.
 - Oturum B gürültüsüne eklenir. P 2-10. saniyede; olay başına bir kayıt; en çok 240 olay; tohum 2027.
 
+**Veri kararı (18.12.2026 20:15, dalga verisine bakmadan önce):**
+- STEAD'de 59 461 HN kaydı var; hepsinin türü `noise`, yani deprem içeren HN kaydı yok. Bu yüzden 2. seçeneğe, INSTANCE'a geçildi.
+- Kaynak: SeisBench'in `InstanceGM` kopyası (yer hareketi birimleri, CC BY 4.0, doi:10.13127/INSTANCE).
+  - 167 GB'lık dalga dosyası indirilmez; seçilen kayıtlar HTTP aralık okumasıyla alınır.
+- Seçim, test setinin süzgeçleriyle:
+  - HN kanalı; P ve S okuması var; S-P 0.3-25 s; mesafe en çok 150 km; ortalama SNR en az 10 dB;
+  - olay başına bir kayıt; tohum 7 ile karıştırılıp ilk 300 olay okunur.
+- Kesit: INSTANCE kayıtları 120 s. 60 s'lik kesit alınır; P'nin kesitteki yeri, STEAD test havuzundan rastgele seçilen bir kaydın P yerine eşittir (4-9 s).
+  - Böylece pencerede P, teslimdeki test setindeki gibi 2-10. saniyeye düşer. S kesitin dışında kalırsa kayıt alınmaz.
+- Pencereler `test_seti_olustur.py` ile kurulur: 240 deprem, 96 gürültü, 32 darbe, tohum 2027 (teslimdeki test setinin tarifi).
+
 **Ölçüm:** model 2, eşikler ve kurallar `3ed12fc`'deki gibi. Değerlendirme `degerlendir.py` ile CPU'da:
 - P F1 (±0.5 s), S F1, aynı pencerelerde STA/LTA;
 - MMI bantlarına göre P duyarlılığı.
