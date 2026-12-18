@@ -325,6 +325,7 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
 - **Sınır:** düzeltme B, C ve D görüldükten sonra yapıldı; bu kayıtlar düzeltme için kör sayılmaz.
   - **Kör sınama planı** (kayıt alınmadan önce yazıldı):
     - Oturum E, 18.12.2026 akşamı uzaktan erişim kartı o1-05'te, yaklaşık 90 dakika kaydedilecek. Model bu kartın da hiçbir verisini görmedi.
+    - Süre değişikliği (kayıttan önce, 18.12.2026 18:20): kartlar o akşam 19:00'a kadar bakımdaydı. Kayıt bağlanılabilen ilk anda başlar ve 20:38'de biter (en çok 90 dakika); randevunun son dakikaları dosyayı kopyalamak için ayrıldı. Süre verilere bakılmadan, yalnız saate göre belirlendi.
     - Kayıt bitince dosyanın SHA-256 özeti, hiçbir analizden önce repoya yazılacak.
     - Tarama: `training/surekli_alarm.py --kaydirma 0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09`, model, eşik ve kural `bef7ea0`'daki gibi.
     - Raporlanacak: tek başlangıçlı tarama ve 10 başlangıcın ortalaması (saatlik yanlış alarm), sonuç ne olursa olsun.
