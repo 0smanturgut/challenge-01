@@ -3,10 +3,10 @@
 T3 Gemstone O1'in kart üstü ICM-20948 ivmeölçerinden gelen titreşimde depremin P ve S dalgalarının varış
 anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz SismoNet-Lite modeliyle gerçek zamanlı bulur.
 
-> **Durum (19.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü. Son ölçüm, resmî Edge AI paketi kurulu referans ortamda yapıldı (o1-10).
+> **Durum (19.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü. Son ölçüm, resmî Edge AI paketi kurulu referans ortamda yapıldı (o1-10). [Demo videosu](https://youtu.be/o0obr9aBIzQ) aynı akşam o1-03'te çekildi; ölçüm o kartta da tekrarlandı ve aynı F1 değerlerini verdi.
 > - P F1 0.838 (%95 güven aralığı 0.79-0.88); C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
 > - Canlı akışta P alarmı, S dalgasından medyan 4.6 s önce. Orta (MMI V) ve daha güçlü sarsıntılarda depremlerin %98-100'ünde alarm.
-> - Model gecikmesi 2.36 ms; A53 CPU'ya göre 8.4 kat hızlı. Canlı demo A53'ün 4 çekirdeğinin %1.5'ini kullanıyor.
+> - Model gecikmesi C7x'te 2.36 ms (o1-10) ve 2.40 ms (o1-03, videodaki kart); A53 CPU'da ~20 ms; 8.4 kat hızlı. Canlı demo A53'ün 4 çekirdeğinin %1.5-1.7'sini kullanıyor.
 > - **Yanlış alarm, kör ölçüm:** kurallar dondurulduktan sonra, modelin hiç görmediği iki kartta kaydedilen üç oturumda (251.5 dk) 1 yanlış alarm. Adım ızgarasının başlangıcına göre ortalama saatte 0.36.
 > - Son kör kayıt (E, üçüncü kart, 89.5 dk) zamanlama düzeltmesinden sonra alındı ve plan kayıttan önce yazıldı: 10 başlangıcın hepsinde 0 yanlış alarm.
 > - Test oturumunun 63.5 dakikalık kaydında resmî tarama 0 yanlış alarm buluyor; ızgara başlangıcına göre ortalama saatte 0.47.
@@ -18,10 +18,11 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 
 | İddia | Kanıt |
 |---|---|
-| P F1 0.838, C7x 2.36 ms, CPU'ya göre 8.4 kat | `docs/kart_olcumu_20261219/sonuc.json` ve `durum.json` (resmî araç, referans ortam, commit `e134d7f`, commit dışı değişiklik yok); önceki ölçüm `docs/kart_olcumu_20261218/` |
+| P F1 0.838, C7x 2.36 ms, CPU'ya göre 8.4 kat | `docs/kart_olcumu_20261219/sonuc.json` ve `durum.json` (resmî araç, referans ortam, commit `e134d7f`, commit dışı değişiklik yok); videodaki kartta tekrar (o1-03, 2.40 ms): `docs/cekim_20261219/`; önceki ölçüm `docs/kart_olcumu_20261218/` |
 | Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261219/calistirma.log` |
 | C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`, `cpu_s_f1`), `docs/kart_olcumu_20261219/tahminler.csv`, `training/README.md` "Nicemleme" |
-| Canlı demoda A53 yükü %1.5 (4 çekirdek) | `docs/kart_olcumu_20261219/canli_cpu_yuku.json` ve adım günlüğü `canli_cpu_yuku_adim.csv` |
+| Canlı demoda A53 yükü %1.5 (4 çekirdek); çekimde %1.7 | `docs/kart_olcumu_20261219/canli_cpu_yuku.json` ve adım günlüğü `canli_cpu_yuku_adim.csv`; çekimdeki değer videonun kapanış ekranında, aynı kartın provasında da %1.7 (`docs/cekim_20261219/prova_ekran_2016.txt`) |
+| Demo videosu: canlı IMU akışı C7x'te; kopyaya eklenen depremde P -0.22 s, S -0.07 s hatayla yakalandı; canlı şeritte olay yok | video ([Demo videosu](#demo-videosu)), çekim koşusunun adım günlüğü `docs/cekim_20261219/cekim2_adim_2027.csv` |
 | Kör ölçüm, iki kart, üç oturum: 251.5 dakikada 1 yanlış alarm (CPU ve C7x aynı) | `docs/kor_olcum_20261218.json` (C, D), `docs/kor_sinama_E_20261218.json` (E), `docs/kor_tidl_20261219/` (C7x), `training/surekli_alarm.py`; ham kayıtlar ve SHA-256: `docs/kayitlar/` |
 | Gerçek ivmeölçer kayıtlarında P F1 0.771 (STA/LTA 0.456) | `docs/hn_sinama_20261218.json`, `training/instance_hn.py` |
 | Yanlış alarmın adım zamanlamasına bağlılığı, ızgara başlangıcına göre ortalama | `docs/zamanlama_duyarliligi_20261218.json`, `docs/canli_zamanlama_20261218.json` |
@@ -42,6 +43,8 @@ sudo python3 olcum/calistir.py --takim kuzgun
   - Yeniden başlatma gerekmedi: Edge AI overlay'i etkindi, C7x'ler çalışıyordu.
   - Ardından yukarıdaki komut hem `sudo python3` hem `sudo su` biçimiyle aynı sonucu verdi.
   - Paket sürümleri, C7x yazılımı ve ortam: `docs/kart_olcumu_20261219/ortam.txt`.
+- **Aynı akşam o1-03'te tekrarlandı** (demo videosunun kartı, commit `54c4e36`): sonuç aynı; P 0.838, C7x 2.40 ms, toplam 95 s (`docs/cekim_20261219/`).
+  - O kartta paket listesi eskiydi; `sudo apt install` önce "Unable to locate package" yanıtını verdi. `sudo apt update` sonrası kurulum 10 dakikada bitti.
 - **Beklenen sonuç** (`sonuc.json`, 19.12.2026, o1-10):
   - `metrik_degeri` 0.838, `gecikme_ort_ms` yaklaşık 2.4;
   - `ek_metrikler`: `tidl_aktif` 1, `c7x_altgraf_sayisi` 1, `cpu_p_f1` 0.838, `cpu_s_f1` 0.915, `hizlanma_kat` yaklaşık 8.4.
@@ -54,7 +57,7 @@ sudo python3 olcum/calistir.py --takim kuzgun
   - Konsolda, ölçüm aracının yazdığı metrik adının sonunda `[CPU: TIDL/C7x kullanilamadi, README 'Juri icin']` görünür.
   - Günlüğün başında ve sonunda "!!" ile başlayan bir uyarı nedeni yazar.
   - En olası neden: kartta `t3-gem-o1-edgeai` ya da `/opt/t3-edgeai-env` yok. Uzaktan erişim kartlarının temiz imajında böyle.
-  - Çözüm: `sudo apt install t3-gem-o1-edgeai`, ardından aynı komut.
+  - Çözüm: `sudo apt update && sudo apt install t3-gem-o1-edgeai` (~10-12 dk), ardından aynı komut.
   - Paket kurulamıyorsa, sisteme bir şey kurmadan aynı ölçüm şöyle alınır (ayrıntı: [Ölçüm ortamı](#sonuçlar)):
 
     ```bash
@@ -426,7 +429,9 @@ Bu zayıflığı ve düzeltmesini 18.12.2026'da kendimiz bulduk. Eşik, karar ku
 
 ## Demo videosu
 
-Bağlantı çekimden sonra eklenecek. Video, uzaktan erişim kartının terminalinde tek komutun kesintisiz ekran kaydıdır (~70 s). Komut repo kök dizininden çalıştırılır:
+**Video:** https://youtu.be/o0obr9aBIzQ (YouTube, liste dışı; 19.12.2026 20:27, o1-03).
+
+Video, uzaktan erişim kartının terminalinde tek komutun kesintisiz ekran kaydıdır (71.8 s); kurgu ve kesme yok. Komut repo kök dizininden çalıştırılır:
 
 ```bash
 bash takimlar/kuzgun/src/araclar/demo.sh
@@ -447,13 +452,20 @@ Ekranda sırasıyla görünenler:
    - Başlıkta her adımın C7x çıkarım süresi görünür.
 4. **Kapanış:** `olcum/calistir.py` ile alınan son resmî ölçümün özeti.
 
-Son prova (19.12.2026, o1-10, referans ortam, `demo.sh` baştan sona):
-- P 40.5 s'de, gerçek P'ye göre -0.23 s hatayla yakalandı.
-- S önce 46.5 s'de zayıf bir fazda (olasılık 0.52) seçildi; 50.0 s'de güçlü S fazıyla düzeltildi (0.90, gerçek S'ye göre -0.09 s). P alarmı S'den 8.8 s önce verildi.
-- Model 2.36 ms; canlı şeritte yanlış alarm yok.
-- Enter'dan "Demo bitti" yazısına 67 s.
+Videodaki koşu (19.12.2026 20:27, o1-03, Edge AI paketi kurulu, commit `54c4e36`; adım günlüğü `docs/cekim_20261219/cekim2_adim_2027.csv`):
+- [2] kopyada P 40.5 s'de yakalandı: olasılık 0.64, gecikme 0.7 s, gerçek P'ye göre -0.22 s hata.
+- S 50.0 s'de yakalandı (0.89, gerçek S'ye göre -0.07 s). P alarmı S'den 8.9 s önce verildi.
+- [1] canlı şeritte olay yok. P olasılığı en çok 0.17, S en çok 0.16 (eşik 0.5); ikisi de 45. saniyede yükseldi.
+- Model C7x'te p50 2.38 ms, p95 2.49 ms; A53 yükü 4 çekirdeğin %1.7'si.
+- Kapanış özeti aynı kartta çekimden 14 dakika önce yapılan resmî ölçümü gösterir (20:13): P 0.838, S 0.915, C7x 2.40 ms, CPU 20.19 ms, 8.4 kat. F1 değerleri o1-10 ölçümüyle aynı; gecikmeler biraz farklı (o1-10: 2.36 ve 19.89 ms).
 
-Önceki prova: 18.12.2026, o1-03; P +0.03 s, S -0.09 s hatayla.
+Aynı akşamın öteki koşuları (`docs/cekim_20261219/`); hepsinde [1] canlı şeritte olay yok:
+- 20:16 provası: P -0.23 s, S -0.09 s; Enter'dan "Demo bitti" yazısına 67.5 s.
+- 20:23 1. çekim: P -0.24 s (eşiği geçtiği adımda olasılık 0.51), S -0.08 s. Yazı küçük kaldığı için yeniden çekildi.
+
+Önceki provalar:
+- 19.12.2026, o1-10, referans ortam: P -0.23 s. S önce 46.5 s'de zayıf bir fazda (0.52) seçildi; 50.0 s'de düzeltildi (0.90, -0.09 s). Toplam 67 s.
+- 18.12.2026, o1-03: P +0.03 s, S -0.09 s.
 
 Yöntem, forumda sorulan bir soruya T3'ün verdiği yanıtla uyumludur: [Uzaktan O1 demosunda canlı IMU verisi ve kopyaya eklenen çift darbe](https://community.t3gemstone.org/t/uzaktan-o1-demosunda-canli-imu-verisi-ve-kopyaya-eklenen-cift-darbe/1090). Yanıtın özeti:
 

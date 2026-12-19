@@ -5,6 +5,7 @@
 | Dosya | İçerik |
 |---|---|
 | `kart_olcumu_20261219/` | **son resmî ölçüm**: o1-10, paket kurulu referans ortam, commit `e134d7f`. Ayrıca ortam ve paket sürümleri, `sudo su` biçiminin sonucu, IMU ve C7x denemeleri, canlı demoda A53 yükü |
+| `cekim_20261219/` | demo videosunun çekimi (o1-03, paket kurulu, commit `54c4e36`): çekimden hemen önceki resmî ölçüm (videonun kapanış özetindeki), ortam, `demo.sh` provası (ekran ve zamanlama) ve çekim koşusunun adım günlüğü |
 | `kart_olcumu_20261218/` | önceki resmî ölçüm (o1-03, kullanıcı alanı kopyası, `b7c0177`): `sonuc.json`, `durum.json`, `calistirma.log`, `kurulum.log`, `tahminler.csv`, `ozet.csv` |
 | `kayitlar/` | kartın gürültü kayıtları (A, C, D, E) ve SHA-256 özetleri; B, `test-seti/surekli/` altında |
 | `egitim_model2/` | teslimdeki modelin (model 2) eğitim günlüğü, eşik taraması ve önceki kalibrasyonun TIDL karşılaştırması |
