@@ -3,10 +3,10 @@
 T3 Gemstone O1'in kart üstü ICM-20948 ivmeölçerinden gelen titreşimde depremin P ve S dalgalarının varış
 anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz SismoNet-Lite modeliyle gerçek zamanlı bulur.
 
-> **Durum (18.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü.
+> **Durum (19.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü. Son ölçüm, resmî Edge AI paketi kurulu referans ortamda yapıldı (o1-10).
 > - P F1 0.838 (%95 güven aralığı 0.79-0.88); C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
 > - Canlı akışta P alarmı, S dalgasından medyan 4.6 s önce. Orta (MMI V) ve daha güçlü sarsıntılarda depremlerin %98-100'ünde alarm.
-> - Model gecikmesi 2.37 ms; A53 CPU'ya göre 8.5 kat hızlı.
+> - Model gecikmesi 2.36 ms; A53 CPU'ya göre 8.4 kat hızlı. Canlı demo A53'ün 4 çekirdeğinin %1.5'ini kullanıyor.
 > - **Yanlış alarm, kör ölçüm:** kurallar dondurulduktan sonra, modelin hiç görmediği iki kartta kaydedilen üç oturumda (251.5 dk) 1 yanlış alarm. Adım ızgarasının başlangıcına göre ortalama saatte 0.36.
 > - Son kör kayıt (E, üçüncü kart, 89.5 dk) zamanlama düzeltmesinden sonra alındı ve plan kayıttan önce yazıldı: 10 başlangıcın hepsinde 0 yanlış alarm.
 > - Test oturumunun 63.5 dakikalık kaydında resmî tarama 0 yanlış alarm buluyor; ızgara başlangıcına göre ortalama saatte 0.47.
@@ -18,9 +18,10 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 
 | İddia | Kanıt |
 |---|---|
-| P F1 0.838, C7x 2.37 ms, CPU'ya göre 8.5 kat | `docs/kart_olcumu_20261218/sonuc.json` ve `durum.json` (resmî araç, commit `b7c0177`, commit dışı değişiklik yok) |
-| Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261218/calistirma.log` |
-| C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`), `docs/kart_olcumu_20261218/tahminler.csv`, `training/README.md` "Nicemleme" |
+| P F1 0.838, C7x 2.36 ms, CPU'ya göre 8.4 kat | `docs/kart_olcumu_20261219/sonuc.json` ve `durum.json` (resmî araç, referans ortam, commit `e134d7f`, commit dışı değişiklik yok); önceki ölçüm `docs/kart_olcumu_20261218/` |
+| Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261219/calistirma.log` |
+| C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`, `cpu_s_f1`), `docs/kart_olcumu_20261219/tahminler.csv`, `training/README.md` "Nicemleme" |
+| Canlı demoda A53 yükü %1.5 (4 çekirdek) | `docs/kart_olcumu_20261219/canli_cpu_yuku.json` ve adım günlüğü `canli_cpu_yuku_adim.csv` |
 | Kör ölçüm, iki kart, üç oturum: 251.5 dakikada 1 yanlış alarm | `docs/kor_olcum_20261218.json` (C, D), `docs/kor_sinama_E_20261218.json` (E), `training/surekli_alarm.py`; ham kayıtlar ve SHA-256: `docs/kayitlar/` |
 | Gerçek ivmeölçer kayıtlarında P F1 0.771 (STA/LTA 0.456) | `docs/hn_sinama_20261218.json`, `training/instance_hn.py` |
 | Yanlış alarmın adım zamanlamasına bağlılığı, ızgara başlangıcına göre ortalama | `docs/zamanlama_duyarliligi_20261218.json`, `docs/canli_zamanlama_20261218.json` |
@@ -35,10 +36,15 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 sudo python3 olcum/calistir.py --takim kuzgun
 ```
 
-- **Süre:** yaklaşık 1.5 dakika (18.12.2026 ölçümünde `calistirma_sn` 91).
-- **Beklenen sonuç** (`sonuc.json`, 18.12.2026, o1-03):
+- **Süre:** yaklaşık 1.5 dakika (19.12.2026 ölçümünde `calistirma_sn` 92, komutun toplamı 94 s).
+- **Referans ortamda denendi** (19.12.2026, o1-10, Minimal imaj):
+  - Boş kartta `sudo apt install t3-gem-o1-edgeai` çalıştırıldı (T3 forumu, konu 1088: her oturumda kurulabilir).
+  - Yeniden başlatma gerekmedi: Edge AI overlay'i etkindi, C7x'ler çalışıyordu.
+  - Ardından yukarıdaki komut hem `sudo python3` hem `sudo su` biçimiyle aynı sonucu verdi.
+  - Paket sürümleri, C7x yazılımı ve ortam: `docs/kart_olcumu_20261219/ortam.txt`.
+- **Beklenen sonuç** (`sonuc.json`, 19.12.2026, o1-10):
   - `metrik_degeri` 0.838, `gecikme_ort_ms` yaklaşık 2.4;
-  - `ek_metrikler`: `tidl_aktif` 1, `c7x_altgraf_sayisi` 1, `cpu_p_f1` 0.838, `hizlanma_kat` yaklaşık 8.5.
+  - `ek_metrikler`: `tidl_aktif` 1, `c7x_altgraf_sayisi` 1, `cpu_p_f1` 0.838, `cpu_s_f1` 0.915, `hizlanma_kat` yaklaşık 8.4.
 - **C7x'in kullanıldığını üç yoldan doğrulayabilirsiniz:**
   - `tidl_aktif` 1. Günlükte `sağlayıcı: tidl ... TIDL alt graf: 1` ve `C7x/MMA KULLANILDI: evet` satırları görünür.
   - `gecikme_ort_ms` (C7x, ~2.4 ms) ile `cpu_gecikme_ort_ms` (aynı model A53'te, ~20 ms) arasındaki fark.
@@ -47,8 +53,9 @@ sudo python3 olcum/calistir.py --takim kuzgun
 - **`tidl_aktif` 0 çıkarsa:** model CPU'da çalışmıştır.
   - Konsolda, ölçüm aracının yazdığı metrik adının sonunda `[CPU: TIDL/C7x kullanilamadi, README 'Juri icin']` görünür.
   - Günlüğün başında ve sonunda "!!" ile başlayan bir uyarı nedeni yazar.
-  - En olası neden: kartta `t3-gem-o1-edgeai` ya da `/opt/t3-edgeai-env` yok. Denediğimiz uzaktan erişim kartlarında böyleydi.
-  - Bu durumda sisteme bir şey kurmadan aynı ölçüm şöyle alınır (ayrıntı: [Ölçüm ortamı](#sonuçlar)):
+  - En olası neden: kartta `t3-gem-o1-edgeai` ya da `/opt/t3-edgeai-env` yok. Uzaktan erişim kartlarının temiz imajında böyle.
+  - Çözüm: `sudo apt install t3-gem-o1-edgeai`, ardından aynı komut.
+  - Paket kurulamıyorsa, sisteme bir şey kurmadan aynı ölçüm şöyle alınır (ayrıntı: [Ölçüm ortamı](#sonuçlar)):
 
     ```bash
     bash takimlar/kuzgun/src/araclar/edgeai_kullanici_alani.sh      # ~/kuzgun/eai altına açar, root gerekmez
@@ -190,8 +197,11 @@ Betiğin adımları:
 ## Sonuçlar
 
 Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifacts/`), eşik 0.5 (geliştirme kümesinde seçildi).
-Ölçüm kartta (uzaktan erişim kartı o1-03, 18.12.2026 10:10) resmî `olcum/calistir.py` ile, commit `b7c0177` üzerinde ve commit dışı değişiklik olmadan yapıldı. Araç, `degerlendir.sh`'ı ağ bağlantısı kapalıyken çalıştırdı.
-Çıktılar `docs/kart_olcumu_20261218/` altında: `sonuc.json`, `durum.json`, `calistirma.log`, `tahminler.csv`, `ozet.csv`. Kart üzerindeki ev klasörü yolu `~` ile değiştirildi.
+Ölçüm kartta (uzaktan erişim kartı o1-10, 19.12.2026 10:19) resmî `olcum/calistir.py` ile yapıldı:
+- **Ortam:** referans ortam, yani resmî `t3-gem-o1-edgeai` paketi kurulu, `/opt/t3-edgeai-env` aracın kendisi tarafından yüklendi.
+- **Commit:** `e134d7f`, commit dışı değişiklik yok. Araç `degerlendir.sh`'ı ağ bağlantısı kapalıyken çalıştırdı.
+- **Çıktılar:** `docs/kart_olcumu_20261219/` altında: `sonuc.json`, `durum.json`, `calistirma.log`, `tahminler.csv`, `ozet.csv`, `ozet.json`. Kart üzerindeki ev klasörü yolu `~` ile değiştirildi.
+- **Önceki ölçüm:** 18.12.2026'da o1-03'te, kullanıcı alanı kopyasıyla, commit `b7c0177` (`docs/kart_olcumu_20261218/`). Doğruluk aynı; gecikme 2.37 ms, 8.5 kat.
 
 | | KUZGUN-SİSMO, C7x | aynı model, A53 CPU | STA/LTA (aynı test seti) |
 |---|---|---|---|
@@ -208,11 +218,12 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 
 | Hız (kartta) | C7x/MMA | A53 CPU |
 |---|---|---|
-| **Model gecikmesi ortalama / p95** | **2.37 / 2.46 ms** | 20.08 / 20.83 ms |
+| **Model gecikmesi ortalama / p95** | **2.36 / 2.45 ms** | 19.89 / 20.66 ms |
 | TI'ın ölçtüğü C7x işlem süresi | 1.40 ms | — |
-| Uçtan uca (ön işleme + model + karar) ortalama / p95 | 7.31 / 7.56 ms | — |
-| FPS (uçtan uca, pencere/s) | 136.8 | — |
-| Hız kazancı (model) | **8.5×** | 1× |
+| Uçtan uca (ön işleme + model + karar) ortalama / p95 | 7.29 / 7.53 ms | — |
+| FPS (uçtan uca, pencere/s) | 137.2 | — |
+| Hız kazancı (model) | **8.4×** | 1× |
+| Canlı demoda A53 yükü (95 s, iki şerit, 0.5 s adım) | 4 çekirdeğin %1.5'i (tek çekirdeğin %6.1'i); adım p95 40.9 ms | — |
 
 **Erken uyarı açısından (test setinin 240 depremi):**
 
@@ -351,7 +362,11 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - Ayrıntı: `training/README.md`, "Nicemleme".
 - **Ölçüm ortamı:**
   - **Kartlardaki durum:** Denediğimiz iki uzaktan erişim kartında (o1-01, o1-03) `t3-gem-o1-edgeai` ve bağımlılıkları kurulu değildi; `/opt/t3-edgeai-env` dosyası da yoktu. C7x'ler ise Edge AI yazılımıyla (`vision_apps_eaik`) çalışıyordu.
-  - **T3'ün açıklaması:** forumdaki resmî yanıta göre uzaktan erişim kartları genel amaçlı erişime açık olduğu için temiz imajda Edge AI paketi bulunmuyor; takımlar paketleri randevu sırasında kendileri kurabiliyor (community.t3gemstone.org, konu 1076). Biz sistem paketlerine dokunmamak için aşağıdaki kullanıcı alanı yöntemini seçtik.
+  - **T3'ün açıklaması:** forumdaki resmî yanıta göre uzaktan erişim kartları genel amaçlı erişime açık olduğu için temiz imajda Edge AI paketi bulunmuyor; takımlar paketleri randevu sırasında kendileri kurabiliyor (community.t3gemstone.org, konu 1076). Biz o sırada sistem paketlerine dokunmamak için aşağıdaki kullanıcı alanı yöntemini seçtik.
+  - **Sonra (19.12.2026):** T3, Edge AI paketinin kurulmasının kural ihlali sayılmadığını yazdı (konu 984; konu 1088: "Her oturumda 'sudo apt install t3-gem-o1-edgeai' komutuyla Edge AI paketini kurmanızda bir sakınca yoktur").
+    - Son ölçüm bu yüzden paket kurulu referans ortamda yapıldı (o1-10, `docs/kart_olcumu_20261219/ortam.txt`).
+    - Kurulum C7x yazılımını değiştirmedi: paketin kurduğu `vx_app_rtos_linux_c7x_1.out` imajdakiyle aynı (SHA-256 `2472e5a3…`, sürüm dizgisi `11_00_00_06`).
+    - Derleme hedefi C7x yazılımı 11_00_00_00 (derleme günlüğünün sürüm özeti); T3'ün önerisiyle aynı (konu 984).
   - **Yöntem:** Sisteme paket kurmadan, T3'ün apt deposundaki resmî paketleri `apt-get download` ile indirdik ve home klasörüne açtık: `arm-tidl-j722s`, `libti-vision-apps-j722s`, `t3-onnxruntime`, `ti-rpmsg-char` ve `t3-gem-o1-edgeai` içindeki `onnxruntime_tidl` tekerleği. Root gerekmez. Paket listesi de ayrı bir klasöre indirilir; sistemin apt durumu, imaj ve overlay değişmez. Betik 18.12.2026'da o1-03'te boş bir klasöre baştan kuruldu ve C7x'te doğrulandı.
   - **Çalıştırma:** Ölçüm `LD_LIBRARY_PATH` ve `PYTHONPATH` ile bu kopyaya yönlendirildi; adımlar `src/araclar/edgeai_kullanici_alani.sh` içinde. Referans ortamda aynı kitaplıklar sistem yollarındadır.
   - **Kartlar arası fark:** o1-01'de aynı yöntemle TIDL oturumu açılırken süreç çöktü (çıkış kodu -11, nedeni belirlenemedi); o1-03'te çalıştı.
@@ -429,7 +444,13 @@ Ekranda sırasıyla görünenler:
    - Başlıkta her adımın C7x çıkarım süresi görünür.
 4. **Kapanış:** `olcum/calistir.py` ile alınan son resmî ölçümün özeti.
 
-18.12.2026'da o1-03'te yapılan prova: P 40.8 s'de, gerçek P'ye göre +0.03 s hatayla; S 50.0 s'de, -0.09 s hatayla yakalandı. P alarmı S'den 8.5 s önce verildi. Çıkarım 2.42 ms, canlı şeritte yanlış alarm yok.
+Son prova (19.12.2026, o1-10, referans ortam, `demo.sh` baştan sona):
+- P 40.5 s'de, gerçek P'ye göre -0.23 s hatayla yakalandı.
+- S önce 46.5 s'de zayıf bir fazda (olasılık 0.52) seçildi; 50.0 s'de güçlü S fazıyla düzeltildi (0.90, gerçek S'ye göre -0.09 s). P alarmı S'den 8.8 s önce verildi.
+- Model 2.36 ms; canlı şeritte yanlış alarm yok.
+- Enter'dan "Demo bitti" yazısına 67 s.
+
+Önceki prova: 18.12.2026, o1-03; P +0.03 s, S -0.09 s hatayla.
 
 Yöntem, forumda sorulan bir soruya T3'ün verdiği yanıtla uyumludur: [Uzaktan O1 demosunda canlı IMU verisi ve kopyaya eklenen çift darbe](https://community.t3gemstone.org/t/uzaktan-o1-demosunda-canli-imu-verisi-ve-kopyaya-eklenen-cift-darbe/1090). Yanıtın özeti:
 
