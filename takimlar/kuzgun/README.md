@@ -268,12 +268,14 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - C: 74.5 dakikada 0 yanlış alarm.
   - D: 87.5 dakikada 1 yanlış alarm. Alarm sıradan gürültüde çıktı (çevresindeki 40 saniyede tepe ivme 5 mg altında); P olasılığı eşiği ancak aştı (0.51, eşik 0.5).
   - Toplam: 162 dakikada 1 yanlış alarm, saatte 0.37.
-  - **Izgara başlangıcına göre ortalama** (10 başlangıç): C'de 0, D'de saatte 1.0; toplam saatte 0.56. Bu değer, canlı demonun beklenen oranının CPU taramasından tahminidir (aşağıda). Geliştirme kümesinde C7x ve CPU aynı kararları veriyor.
+  - **Izgara başlangıcına göre ortalama** (10 başlangıç): C'de 0, D'de saatte 1.0; toplam saatte 0.56. Bu değer, canlı demonun beklenen oranıdır (aşağıda); C7x'teki tekrar taramada da aynı çıktı.
 - **Üçüncü kart, oturum E (18.12.2026 akşamı, o1-05):** plan ve tarama komutu kayıttan önce yazıldı; dosyanın SHA-256'sı analizden önce repoya girdi (aşağıda, "Kör sınama planı").
   - 89.5 dakikada 0 yanlış alarm; ızgaranın 10 başlangıcının hepsinde de 0. P olasılığının %99'luk değeri 0.22-0.24.
   - Üç kör kayıt birlikte (C+D+E, 251.5 dk): tek başlangıçta saatte 0.24, 10 başlangıcın ortalaması saatte 0.36.
   - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi. Taramalar CPU'da yapıldı.
-  - **C7x'te tekrar** (19.12.2026, o1-10, referans ortam, `--saglayici tidl`): C 0, D 1 (aynı an, 65.68. dakika), E 0; toplam 251.5 dakikada 1, saatte 0.24. Sonuç CPU ile aynı; P olasılığının %99'luk değeri en çok 0.001 farklı (`docs/kor_tidl_20261219/`).
+  - **C7x'te tekrar** (19.12.2026, o1-10, referans ortam, `--saglayici tidl`): C 0, D 1 (aynı an, 65.68. dakika), E 0; toplam 251.5 dakikada 1, saatte 0.24. Sonuç CPU ile aynı; P olasılığının %99'luk değeri en çok 0.001 farklı.
+    - Izgaranın 10 başlangıcında da C7x ile CPU birebir aynı: 30 koşunun her birinde olay sayısı ve olay anları aynı; toplam 2515 dakikada 15 olay, saatte 0.36 (`docs/kor_tidl_20261219/`).
+    - Bu yüzden canlı demonun beklenen oranı (saatte 0.36) C7x için de geçerli.
 - **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
 **Gerçek ivmeölçer kayıtlarıyla ek sınama (test setinin dışında; plan sonuçlardan önce yazıldı):**
