@@ -70,8 +70,10 @@ PY
     fi
     sleep 2
 fi
-if [ "${CALISTIR[0]}" = sudo ]; then
-    # Parola gerekiyorsa şimdi sorulsun (kayıttan önce); sonra sudo zaman aşımı çekimin ortasında dolmasın
+if [ "${CALISTIR[0]}" = sudo ] && ! sudo -n true 2>/dev/null; then
+    # Parola gerekiyorsa şimdi sorulsun (kayıttan önce); sonra sudo zaman aşımı çekimin ortasında dolmasın.
+    # Parolasız sudo varsa bu adım atlanır: NOPASSWD kuralı parolalı kurallarla birlikte tanımlıysa (uzaktan
+    # erişim kartları) `sudo -v` komutlar parolasız çalıştığı hâlde parola ister.
     sudo -v
     ( while sleep 60; do sudo -n -v 2>/dev/null || exit 0; done ) &
     SUDO_CANLI=$!
@@ -116,7 +118,8 @@ BILGI
 sleep "${GIRIS_SN:-8}"
 
 # TIDL kitaplığının açılış ve kapanış günlükleri ekranı kaydırmasın (alt graf satırı kalır)
-"${CALISTIR[@]}" "${CANLI[@]}" | grep --line-buffered -v -E '^(APP:|REMOTE_SERVICE:|[0-9]+\.[0-9]+ s: |libtidl_onnxrt_EP)' || true
+# (referans ortamda zaman damgalı satırlar boşlukla başlar: " 58919.27 s: MEM: Init ...")
+"${CALISTIR[@]}" "${CANLI[@]}" | grep --line-buffered -v -E '^(APP:|REMOTE_SERVICE:| *[0-9]+\.[0-9]+ s: |libtidl_onnxrt_EP)' || true
 
 ozet=$(ls -d "$REPO"/sonuclar/*/kuzgun/cikti/sonuc.json 2>/dev/null | tail -1 || true)
 if [ -n "$ozet" ]; then
