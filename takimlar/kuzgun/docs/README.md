@@ -10,6 +10,7 @@
 | `egitim_model2/` | teslimdeki modelin (model 2) eğitim günlüğü, eşik taraması ve önceki kalibrasyonun TIDL karşılaştırması |
 | `kor_olcum_20261218.json` | C ve D kör kayıtlarının taraması (CPU, sabit 0.5 s ızgara) |
 | `kor_sinama_E_20261218.json` | E kör kaydının taraması |
+| `kor_tidl_20261219/` | C, D, E kör kayıtlarının C7x'te (`--saglayici tidl`) yeniden taranması, o1-10 referans ortamı |
 | `zamanlama_duyarliligi_20261218.json` | adım ızgarasının 10 başlangıcıyla tarama |
 | `canli_zamanlama_20261218.json` | canlı demonun eski adım zamanlamasının taklidi |
 | `akis_uyari_20261218.json` | canlı akışta uyarı süresi (240 deprem) |

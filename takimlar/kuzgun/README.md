@@ -22,7 +22,7 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 | Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261219/calistirma.log` |
 | C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`, `cpu_s_f1`), `docs/kart_olcumu_20261219/tahminler.csv`, `training/README.md` "Nicemleme" |
 | Canlı demoda A53 yükü %1.5 (4 çekirdek) | `docs/kart_olcumu_20261219/canli_cpu_yuku.json` ve adım günlüğü `canli_cpu_yuku_adim.csv` |
-| Kör ölçüm, iki kart, üç oturum: 251.5 dakikada 1 yanlış alarm | `docs/kor_olcum_20261218.json` (C, D), `docs/kor_sinama_E_20261218.json` (E), `training/surekli_alarm.py`; ham kayıtlar ve SHA-256: `docs/kayitlar/` |
+| Kör ölçüm, iki kart, üç oturum: 251.5 dakikada 1 yanlış alarm (CPU ve C7x aynı) | `docs/kor_olcum_20261218.json` (C, D), `docs/kor_sinama_E_20261218.json` (E), `docs/kor_tidl_20261219/` (C7x), `training/surekli_alarm.py`; ham kayıtlar ve SHA-256: `docs/kayitlar/` |
 | Gerçek ivmeölçer kayıtlarında P F1 0.771 (STA/LTA 0.456) | `docs/hn_sinama_20261218.json`, `training/instance_hn.py` |
 | Yanlış alarmın adım zamanlamasına bağlılığı, ızgara başlangıcına göre ortalama | `docs/zamanlama_duyarliligi_20261218.json`, `docs/canli_zamanlama_20261218.json` |
 | Canlı uyarı süresi ve şiddete göre alarm oranı | `docs/akis_uyari_20261218.json`, `training/akis_uyari.py` |
@@ -273,6 +273,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
   - 89.5 dakikada 0 yanlış alarm; ızgaranın 10 başlangıcının hepsinde de 0. P olasılığının %99'luk değeri 0.22-0.24.
   - Üç kör kayıt birlikte (C+D+E, 251.5 dk): tek başlangıçta saatte 0.24, 10 başlangıcın ortalaması saatte 0.36.
   - Eşik ve karar kuralı bu kayıtlardan sonra değiştirilmedi. Taramalar CPU'da yapıldı.
+  - **C7x'te tekrar** (19.12.2026, o1-10, referans ortam, `--saglayici tidl`): C 0, D 1 (aynı an, 65.68. dakika), E 0; toplam 251.5 dakikada 1, saatte 0.24. Sonuç CPU ile aynı; P olasılığının %99'luk değeri en çok 0.001 farklı (`docs/kor_tidl_20261219/`).
 - **Sınır:** pencere düzeyinde fark var. Yapay darbe ve büyütülmüş gürültü içeren geliştirme pencerelerinde P F1 bu kartın gürültüsüyle 0.778, ilk kartın (eğitimde kısmen görülen) gürültüsüyle 0.824. Bu kartın gürültüsüyle yeniden eğitme denemesi `training/README.md`'de.
 
 **Gerçek ivmeölçer kayıtlarıyla ek sınama (test setinin dışında; plan sonuçlardan önce yazıldı):**
