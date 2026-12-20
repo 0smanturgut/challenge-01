@@ -3,10 +3,10 @@
 T3 Gemstone O1'in kart üstü ICM-20948 ivmeölçerinden gelen titreşimde depremin P ve S dalgalarının varış
 anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz SismoNet-Lite modeliyle gerçek zamanlı bulur.
 
-> **Durum (19.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü. Son ölçüm, resmî Edge AI paketi kurulu referans ortamda yapıldı (o1-10). [Demo videosu](https://youtu.be/o0obr9aBIzQ) aynı akşam o1-03'te çekildi; ölçüm o kartta da tekrarlandı ve aynı F1 değerlerini verdi.
+> **Durum (20.12.2026):** model eğitildi; asıl test setiyle C7x'te `olcum/calistir.py` ile ölçüldü. Son deneme teslimden önce, şartnamedeki referans ortam adımlarıyla kurulan boş bir kartta (o1-10), yeni klonla yapıldı ve aynı sonucu verdi. [Demo videosu](https://youtu.be/o0obr9aBIzQ) 19.12.2026 akşamı o1-03'te çekildi; ölçüm o kartta da tekrarlandı ve aynı F1 değerlerini verdi.
 > - P F1 0.838 (%95 güven aralığı 0.79-0.88); C7x ve CPU aynı sonucu veriyor. STA/LTA: 0.561.
 > - Canlı akışta P alarmı, S dalgasından medyan 4.6 s önce. Orta (MMI V) ve daha güçlü sarsıntılarda depremlerin %98-100'ünde alarm.
-> - Model gecikmesi C7x'te 2.36 ms (o1-10) ve 2.40 ms (o1-03, videodaki kart); A53 CPU'da ~20 ms; 8.4 kat hızlı. Canlı demo A53'ün 4 çekirdeğinin %1.5-1.7'sini kullanıyor.
+> - Model gecikmesi C7x'te 2.36-2.38 ms (o1-10, iki ayrı gün) ve 2.40 ms (o1-03, videodaki kart); A53 CPU'da ~20 ms; 8.4 kat hızlı. Canlı demo A53'ün 4 çekirdeğinin %1.5-1.7'sini kullanıyor.
 > - **Yanlış alarm, kör ölçüm:** kurallar dondurulduktan sonra, modelin hiç görmediği iki kartta kaydedilen üç oturumda (251.5 dk) 1 yanlış alarm. Adım ızgarasının başlangıcına göre ortalama saatte 0.36.
 > - Son kör kayıt (E, üçüncü kart, 89.5 dk) zamanlama düzeltmesinden sonra alındı ve plan kayıttan önce yazıldı: 10 başlangıcın hepsinde 0 yanlış alarm.
 > - Test oturumunun 63.5 dakikalık kaydında resmî tarama 0 yanlış alarm buluyor; ızgara başlangıcına göre ortalama saatte 0.47.
@@ -18,7 +18,7 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 
 | İddia | Kanıt |
 |---|---|
-| P F1 0.838, C7x 2.36 ms, CPU'ya göre 8.4 kat | `docs/kart_olcumu_20261219/sonuc.json` ve `durum.json` (resmî araç, referans ortam, commit `e134d7f`, commit dışı değişiklik yok); videodaki kartta tekrar (o1-03, 2.40 ms): `docs/cekim_20261219/`; önceki ölçüm `docs/kart_olcumu_20261218/` |
+| P F1 0.838, C7x 2.36 ms, CPU'ya göre 8.4 kat | `docs/kart_olcumu_20261219/sonuc.json` ve `durum.json` (resmî araç, referans ortam, commit `e134d7f`, commit dışı değişiklik yok); son deneme (20.12.2026, o1-10, yeni klon, commit `17209db`, 2.38 ms): `docs/son_deneme_20261220/`; videodaki kartta tekrar (o1-03, 2.40 ms): `docs/cekim_20261219/`; önceki ölçüm `docs/kart_olcumu_20261218/` |
 | Ağın tamamı C7x'te: 39 düğüm, 1 alt graf | `model/artifacts/derleme_raporu.json`, `docs/tidl_runtimes.svg`, `docs/kart_olcumu_20261219/calistirma.log` |
 | C7x ile CPU aynı kararları veriyor | `sonuc.json` (`cpu_p_f1`, `cpu_s_f1`), `docs/kart_olcumu_20261219/tahminler.csv`, `training/README.md` "Nicemleme" |
 | Canlı demoda A53 yükü %1.5 (4 çekirdek); çekimde %1.7 | `docs/kart_olcumu_20261219/canli_cpu_yuku.json` ve adım günlüğü `canli_cpu_yuku_adim.csv`; çekimdeki değer videonun kapanış ekranında, aynı kartın provasında da %1.7 (`docs/cekim_20261219/prova_ekran_2016.txt`) |
@@ -37,7 +37,11 @@ anını, C7x/MMA hızlandırıcısında çalışan ve sıfırdan eğittiğimiz S
 sudo python3 olcum/calistir.py --takim kuzgun
 ```
 
-- **Süre:** yaklaşık 1.5 dakika (19.12.2026 ölçümünde `calistirma_sn` 92, komutun toplamı 94 s).
+- **Süre:** yaklaşık 1.5 dakika (20.12.2026 son denemede `calistirma_sn` 92, komutun toplamı 94 s).
+- **Son deneme, jürinin yolu** (20.12.2026, o1-10, boş kart; `docs/son_deneme_20261220/`):
+  - Kurulum: `sudo apt update && sudo apt install t3-gem-o1-edgeai`, 9 dakika. git imajda zaten kuruluydu.
+  - Yeni klasöre aşağıdaki `git clone` komutu (commit `17209db`), sonra yukarıdaki komut.
+  - Sonuç `basarili`: P 0.838, S 0.915, `tidl_aktif` 1, 1 alt graf, C7x 2.38 ms, CPU 20.01 ms (8.4 kat), commit dışı değişiklik yok.
 - **Referans ortamda denendi** (19.12.2026, o1-10, Minimal imaj):
   - Boş kartta `sudo apt install t3-gem-o1-edgeai` çalıştırıldı (T3 forumu, konu 1088: her oturumda kurulabilir).
   - Yeniden başlatma gerekmedi: Edge AI overlay'i etkindi, C7x'ler çalışıyordu.
@@ -57,7 +61,7 @@ sudo python3 olcum/calistir.py --takim kuzgun
   - Konsolda, ölçüm aracının yazdığı metrik adının sonunda `[CPU: TIDL/C7x kullanilamadi, README 'Juri icin']` görünür.
   - Günlüğün başında ve sonunda "!!" ile başlayan bir uyarı nedeni yazar.
   - En olası neden: kartta `t3-gem-o1-edgeai` ya da `/opt/t3-edgeai-env` yok. Uzaktan erişim kartlarının temiz imajında böyle.
-  - Çözüm: `sudo apt update && sudo apt install t3-gem-o1-edgeai` (~10-12 dk), ardından aynı komut.
+  - Çözüm: `sudo apt update && sudo apt install t3-gem-o1-edgeai git` (~10-12 dk; şartname v1.3, Referans Ortam Kurulumu, adım 2), ardından aynı komut.
   - Paket kurulamıyorsa, sisteme bir şey kurmadan aynı ölçüm şöyle alınır (ayrıntı: [Ölçüm ortamı](#sonuçlar)):
 
     ```bash
@@ -106,6 +110,7 @@ Kurulum tamamlandıktan sonra uygulama internet bağlantısı olmadan çalışma
 ```bash
 # Kurulum: ek Python ya da sistem paketi gerekmez (requirements.txt ve apt.txt boş; numpy ve onnxruntime
 # referans ortamda hazır). Derlenmiş TIDL dosyaları repoda: model/artifacts/
+# Referans ortam (şartname v1.3, Referans Ortam Kurulumu, adım 2): sudo apt update && sudo apt install t3-gem-o1-edgeai git
 git clone -b kuzgun-sismo https://github.com/0smanturgut/challenge-01.git && cd challenge-01
 pip install -r takimlar/kuzgun/requirements.txt
 
@@ -204,6 +209,7 @@ Asıl test seti, eğitilmiş model (`model/sismonet.onnx` + 16 bit `model/artifa
 - **Ortam:** referans ortam, yani resmî `t3-gem-o1-edgeai` paketi kurulu, `/opt/t3-edgeai-env` aracın kendisi tarafından yüklendi.
 - **Commit:** `e134d7f`, commit dışı değişiklik yok. Araç `degerlendir.sh`'ı ağ bağlantısı kapalıyken çalıştırdı.
 - **Çıktılar:** `docs/kart_olcumu_20261219/` altında: `sonuc.json`, `durum.json`, `calistirma.log`, `tahminler.csv`, `ozet.csv`, `ozet.json`. Kart üzerindeki ev klasörü yolu `~` ile değiştirildi.
+- **Son deneme:** 20.12.2026'da o1-10'da, şartnamedeki adımlarla kurulan boş kartta yeni klonla, commit `17209db`: aynı doğruluk; C7x 2.38 ms, CPU 20.01 ms (`docs/son_deneme_20261220/`).
 - **Önceki ölçüm:** 18.12.2026'da o1-03'te, kullanıcı alanı kopyasıyla, commit `b7c0177` (`docs/kart_olcumu_20261218/`). Doğruluk aynı; gecikme 2.37 ms, 8.5 kat.
 
 | | KUZGUN-SİSMO, C7x | aynı model, A53 CPU | STA/LTA (aynı test seti) |
